@@ -11,12 +11,12 @@ USE pos_system;
 -- =============================================
 
 INSERT INTO users (username, email, password_hash, full_name, role, phone, is_active) VALUES
-('admin', 'admin@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'System Administrator', 'admin', '+94 77 000 0000', TRUE),
-('manager', 'manager@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'John Silva', 'manager', '+94 77 111 1111', TRUE),
-('accountant', 'accountant@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'Niranjana Perera', 'accountant', '+94 77 222 2222', TRUE),
-('inventory_manager', 'inventory@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'Ajith Karunarathna', 'inventory_manager', '+94 77 333 3333', TRUE),
-('cashier', 'cashier@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'Mike Wijesinghe', 'cashier', '+94 77 444 4444', TRUE),
-('owner', 'owner@pos-system.lk', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/X4.qO.1BoWBPfGKWe', 'Chaminda Silva', 'owner', '+94 77 555 5555', TRUE);
+('admin', 'admin@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'System Administrator', 'admin', '+94 77 000 0000', TRUE),
+('manager', 'manager@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'John Silva', 'manager', '+94 77 111 1111', TRUE),
+('accountant', 'accountant@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'Niranjana Perera', 'accountant', '+94 77 222 2222', TRUE),
+('inventory_manager', 'inventory@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'Ajith Karunarathna', 'inventory_manager', '+94 77 333 3333', TRUE),
+('cashier', 'cashier@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'Mike Wijesinghe', 'cashier', '+94 77 444 4444', TRUE),
+('owner', 'owner@pos-system.lk', '$2a$12$RTYvFdPSie6Ey8aLB80rwO9LjYwvQue4jIMyGZiFA41hv0aklnOcq', 'Chaminda Silva', 'owner', '+94 77 555 5555', TRUE);
 
 -- =============================================
 -- Seed Data: Brands

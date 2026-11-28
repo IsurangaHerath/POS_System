@@ -123,3 +123,13 @@ project-root
 ├── database          # SQL Scripts for schema and seed data
 └── README.md
 ```
+
+## Run with Docker
+
+1. Open Docker Desktop (or just run the launcher, it starts it for you).
+2. Double-click `start.cmd` (or run `powershell -File start.ps1`).
+   - Frees ports 5000, 5173, 3307 from non-Docker processes.
+   - Builds and starts MySQL, backend, and frontend; opens http://localhost:5173.
+3. Stop with `stop.ps1` (`docker compose down`). Data persists; reset DB with `docker compose down -v`.
+
+Ports: frontend 5173, backend 5000, MySQL 3307 (host) → 3306 (container).
