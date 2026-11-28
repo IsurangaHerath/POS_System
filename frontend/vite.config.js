@@ -34,7 +34,7 @@ export default defineConfig({
     // Development server
     server: {
         port: 5173,
-        strictPort: false,
+        strictPort: true,
         host: true
     },
 
