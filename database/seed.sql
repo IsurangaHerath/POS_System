@@ -117,8 +117,7 @@ INSERT INTO products (name, barcode, sku, category_id, brand_id, unit_id, cost_p
 ('Shampoo 400ml', '8901234567924', 'SHMP400', 4, 4, 1, 600.00, 1350.00, 900.00, 70, 20, 0, 'piece', 'Daily Shampoo 400ml', 10.00, TRUE),
 
 -- Stationery
-('Ballpoint Pens 12 Pack', '8901234567927', 'BPEN12', 5, 4, 1, 300.00, 750.00, 500.00, 100, 30, 0, 'piece', 'Ballpoint Pens Pack of 12', 0.00, TRUE),
-('A4 Notebook 200 Pages', '8901234567930', 'NOTE200', 5, 4, 1, 300.00, 750.00, 500.00, 120, 30, 0, 'piece', 'A4 Spiral Notebook 200 Pages', 0.00, TRUE);
+('Ballpoint Pens 12 Pack', '8901234567927', 'BPEN12', 5, 4, 1, 300.00, 750.00, 500.00, 100, 30, 0, 'piece', 'Ballpoint Pens Pack of 12', 0.00, TRUE);
 
 -- =============================================
 -- Seed Data: Inventory

@@ -35,7 +35,15 @@ export default defineConfig({
     server: {
         port: 5173,
         strictPort: true,
-        host: true
+        host: true,
+        // Docker on Windows: bind-mounted files don't emit native change events
+        watch: {
+            usePolling: true,
+            interval: 300
+        },
+        hmr: {
+            clientPort: 5173
+        }
     },
 
     // Environment variables prefix

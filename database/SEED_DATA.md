@@ -209,7 +209,6 @@ INSERT INTO products (name, barcode, sku, category_id, cost_price, selling_price
 ('Permanent Markers 4 Pack', '8901234567929', 'MARK4', @writing, 2.50, 6.00, 70, 20, 'piece', 'Permanent Markers Pack of 4', 0.00, TRUE),
 
 -- Stationery - Paper
-('A4 Notebook 200 Pages', '8901234567930', 'NOTE200', @paper, 2.00, 5.00, 120, 30, 'piece', 'A4 Spiral Notebook 200 Pages', 0.00, TRUE),
 ('Sticky Notes Pack', '8901234567931', 'STICKYPK', @paper, 1.50, 4.00, 90, 25, 'piece', 'Sticky Notes Assorted Colors', 0.00, TRUE),
 ('Printer Paper A4 500 Sheets', '8901234567932', 'PAPER500', @paper, 4.00, 8.00, 50, 15, 'piece', 'A4 Printer Paper 500 Sheets', 0.00, TRUE),
 
