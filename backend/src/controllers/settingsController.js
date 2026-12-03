@@ -103,6 +103,30 @@ const updateSetting = async (req, res, next) => {
  * @dbOps       SELECT * FROM settings WHERE setting_key IN ('currency_code', 'currency_symbol').
  * @returns     { success, data: { currency_code, currency_symbol } }.
  */
+/**
+ * @description Returns the public store details printed on receipts.
+ * @access      Authenticated (any role) - cashiers need these to print receipts.
+ * @request     GET /api/settings/store
+ */
+const STORE_INFO_KEYS = [
+    'store_name', 'store_address', 'store_phone', 'store_email',
+    'tax_number', 'receipt_footer', 'receipt_logo'
+];
+const getStoreInfo = async (req, res, next) => {
+    try {
+        const placeholders = STORE_INFO_KEYS.map(() => '?').join(', ');
+        const rows = await db.getMany(
+            `SELECT setting_key, setting_value FROM settings WHERE setting_key IN (${placeholders})`,
+            STORE_INFO_KEYS
+        );
+        const info = {};
+        rows.forEach((row) => { info[row.setting_key] = row.setting_value; });
+        return successResponse(res, info);
+    } catch (error) {
+        next(error);
+    }
+};
+
 const getCurrencySettings = async (req, res, next) => {
     try {
         const sql = 'SELECT * FROM settings WHERE setting_key IN (?, ?)';
@@ -171,6 +195,7 @@ const updateCurrencySettings = async (req, res, next) => {
 };
 
 module.exports = {
+    getStoreInfo,
     getSettings,
     getSettingByKey,
     updateSetting,

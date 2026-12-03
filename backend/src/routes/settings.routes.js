@@ -31,6 +31,11 @@ router.get('/',
  * @access  Public (no auth required for app initialization)
  */
 // IMPORTANT: This route must be BEFORE /:key to prevent it from being matched as a parameter
+router.get('/store',
+    authenticate,
+    asyncHandler(settingsController.getStoreInfo)
+);
+
 router.get('/currency',
     asyncHandler(settingsController.getCurrencySettings)
 );
