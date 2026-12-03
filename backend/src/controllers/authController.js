@@ -1,7 +1,7 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const { generateAccessToken, generateRefreshToken, verifyRefreshToken } = require('../middleware/auth');
-const { successResponse, errorResponse, unauthorizedResponse, createdResponse } = require('../utils/response');
+const { successResponse, createdResponse } = require('../utils/response');
 const { AuthenticationError, ValidationError, NotFoundError, ConflictError, AuthorizationError } = require('../middleware/errorHandler');
 const database = require('../config/database');
 const logger = require('../utils/logger');
@@ -25,7 +25,8 @@ const ALLOW_SELF_REGISTRATION =
  */
 const register = async (req, res, next) => {
     try {
-        const { username, email, password, full_name, role = 'cashier', phone } = req.body;
+        // `role` is intentionally not read: self-registration can't choose its role.
+        const { username, email, password, full_name, phone } = req.body;
 
         if (!ALLOW_SELF_REGISTRATION) {
             throw new AuthorizationError(

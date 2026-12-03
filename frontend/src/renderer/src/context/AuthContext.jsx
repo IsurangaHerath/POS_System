@@ -123,30 +123,6 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     /**
-     * Validates stored authentication by fetching current user from API
-     * @param {string} token - Authentication token
-     * @param {Object} user - Stored user object
-     */
-    const validateStoredAuth = async (token, user) => {
-        try {
-            const response = await api.get('/auth/me');
-            const validatedUser = response.data.data.user || response.data.data;
-            
-            setAuthToken(token);
-            setCurrentUser(validatedUser);
-            setIsAuthenticated(true);
-
-            // Update stored user data
-            localStorage.setItem('auth_user', JSON.stringify(validatedUser));
-            return true;
-        } catch (error) {
-            // Token invalid - clear auth state (don't throw, just return false)
-            console.warn('Token validation failed:', error.message);
-            return false;
-        }
-    };
-
-    /**
      * Performs user login
      * @param {string} username - User's username
      * @param {string} password - User's password

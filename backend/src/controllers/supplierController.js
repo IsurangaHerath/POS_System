@@ -5,7 +5,7 @@
  */
 
 const Supplier = require('../models/Supplier');
-const { successResponse, createdResponse, paginatedResponse } = require('../utils/response');
+const { successResponse, createdResponse } = require('../utils/response');
 const { NotFoundError, ConflictError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 

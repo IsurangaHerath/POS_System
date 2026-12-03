@@ -21,7 +21,16 @@ export default defineConfig({
     build: {
         outDir: '../../dist',
         emptyOutDir: true,
-        sourcemap: true
+        // Never ship public sourcemaps. With Sentry configured, emit "hidden"
+        // maps (no sourceMappingURL) so CI can upload them privately.
+        sourcemap: process.env.VITE_SENTRY_DSN ? 'hidden' : false
+    },
+
+    // Unit tests (Vitest) live next to the code as *.test.js
+    test: {
+        root: '.',
+        include: ['src/**/*.test.{js,jsx}'],
+        environment: 'node'
     },
 
     // Resolve configuration

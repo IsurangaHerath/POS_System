@@ -87,7 +87,7 @@ const getSalesChartData = async (req, res, next) => {
         const db = require('../config/database');
 
         switch (period) {
-            case 'day':
+            case 'day': {
                 // Hourly data for today
                 const hourlyData = await db.getMany(`
           SELECT 
@@ -101,8 +101,9 @@ const getSalesChartData = async (req, res, next) => {
                 labels = hourlyData.map(d => `${d.label}:00`);
                 data = hourlyData.map(d => d.value);
                 break;
+            }
 
-            case 'week':
+            case 'week': {
                 // Daily data for last 7 days
                 const weeklyData = await db.getMany(`
           SELECT 
@@ -120,8 +121,9 @@ const getSalesChartData = async (req, res, next) => {
                 });
                 data = weeklyData.map(d => d.value);
                 break;
+            }
 
-            case 'month':
+            case 'month': {
                 // Daily data for current month
                 const monthlyData = await db.getMany(`
           SELECT 
@@ -137,8 +139,9 @@ const getSalesChartData = async (req, res, next) => {
                 labels = monthlyData.map(d => `Day ${d.label}`);
                 data = monthlyData.map(d => d.value);
                 break;
+            }
 
-            case 'year':
+            case 'year': {
                 // Monthly data for current year
                 const yearlyData = await db.getMany(`
           SELECT 
@@ -155,6 +158,7 @@ const getSalesChartData = async (req, res, next) => {
                 labels = yearlyData.map(d => monthNames[d.label - 1]);
                 data = yearlyData.map(d => d.value);
                 break;
+            }
         }
 
         const chartData = {
@@ -191,25 +195,29 @@ const getTopProducts = async (req, res, next) => {
         let endDate = null;
 
         switch (period) {
-            case 'day':
+            case 'day': {
                 startDate = new Date().toISOString().slice(0, 10);
                 endDate = startDate;
                 break;
-            case 'week':
+            }
+            case 'week': {
                 const weekAgo = new Date();
                 weekAgo.setDate(weekAgo.getDate() - 7);
                 startDate = weekAgo.toISOString().slice(0, 10);
                 break;
-            case 'month':
+            }
+            case 'month': {
                 const monthAgo = new Date();
                 monthAgo.setMonth(monthAgo.getMonth() - 1);
                 startDate = monthAgo.toISOString().slice(0, 10);
                 break;
-            case 'year':
+            }
+            case 'year': {
                 const yearAgo = new Date();
                 yearAgo.setFullYear(yearAgo.getFullYear() - 1);
                 startDate = yearAgo.toISOString().slice(0, 10);
                 break;
+            }
         }
 
         const products = await Sale.getTopProducts({

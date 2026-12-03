@@ -15,6 +15,7 @@ const logger = require('./src/utils/logger');
 const database = require('./src/config/database');
 const migrate = require('./src/migrations/upgrade');
 const reconcile = require('./src/migrations/reconcile_v3');
+const { setMigrationStatus } = require('./src/utils/health');
 
 // Cloud platform detection and configuration
 const PORT = process.env.PORT || 5000;
@@ -96,8 +97,12 @@ async function startServer() {
         try {
             await migrate();
             await reconcile();
+            setMigrationStatus('ok');
             logger.info('Database migrations completed');
         } catch (migrationError) {
+            // Non-fatal so the app still serves, but /api/health reports it (503),
+            // which fails the pipeline's post-deploy smoke test.
+            setMigrationStatus('failed');
             logger.error('Migration error (non-fatal):', migrationError.message);
         }
 

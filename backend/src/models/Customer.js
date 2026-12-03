@@ -170,7 +170,7 @@ class Customer {
     }
 
     static async getHistory(id, options = {}, tx = null) {
-        const { page = 1, limit = 50 } = options;
+        const { limit = 50 } = options;
 
         const sales = await db.getMany(
             // amount = the part of the sale charged to the customer's credit

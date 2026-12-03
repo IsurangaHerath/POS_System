@@ -14,7 +14,7 @@ import { useCurrency } from '../../context/CurrencyContext';
 import Pagination from '../../components/common/Pagination';
 
 const SalesPage = () => {
-    const { success, error } = useToast();
+    const { error } = useToast();
 
     const [sales, setSales] = useState([]);
     const [isLoading, setIsLoading] = useState(true);

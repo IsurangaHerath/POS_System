@@ -16,6 +16,7 @@ import { useCart } from '../../context/CartContext';
 import { useCurrency } from '../../context/CurrencyContext';
 import Modal from '../../components/common/Modal';
 import { buildReceiptHtml, printHtml, PAYMENT_LABELS } from './receipt';
+import { calculateTotals, quickCashSuggestions } from './totals';
 
 // Payment methods offered on the payment screen ('split' maps to backend 'mixed').
 const PAYMENT_OPTIONS = [
@@ -28,8 +29,6 @@ const PAYMENT_OPTIONS = [
 ];
 const SPLIT_METHODS = ['cash', 'card', 'qr', 'bank_transfer', 'credit'];
 
-// Sri Lankan note denominations used for quick-cash suggestions.
-const DENOMINATIONS = [100, 500, 1000, 2000, 5000];
 
 const apiErrorMessage = (err, fallback) =>
     err?.response?.data?.error?.message || err?.response?.data?.message || fallback;
@@ -288,17 +287,7 @@ const POSPage = () => {
     // ------------------------------------------------------------------
     // Totals (mirrors saleController.createSale; server total is authoritative)
     // ------------------------------------------------------------------
-    const subtotal = cart.reduce((sum, item) => sum + (parseFloat(item.price) || 0) * item.quantity, 0);
-    const discountAmount = Math.min(
-        subtotal,
-        discount.type === 'percentage' ? (subtotal * discount.value) / 100 : discount.value
-    );
-    const taxAmount = cart.reduce(
-        (sum, item) => sum + ((parseFloat(item.price) || 0) * item.quantity * (parseFloat(item.tax_rate) || 0)) / 100,
-        0
-    );
-    const total = Math.round((subtotal + taxAmount - discountAmount) * 100) / 100;
-    const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const { subtotal, discountAmount, taxAmount, total, itemCount } = calculateTotals(cart, discount);
 
     const cashReceived = parseFloat(amountReceived) || 0;
     const splitTotal = splitRows.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
@@ -307,11 +296,7 @@ const POSPage = () => {
         ? cashReceived - total
         : paymentMethod === 'split' ? splitTotal - total : 0;
 
-    const quickCash = useMemo(() => {
-        if (total <= 0) return [];
-        const values = DENOMINATIONS.map((d) => Math.ceil(total / d) * d).filter((v) => v > total);
-        return [...new Set(values)].sort((a, b) => a - b).slice(0, 4);
-    }, [total]);
+    const quickCash = useMemo(() => quickCashSuggestions(total), [total]);
 
     const paymentBlocker = (() => {
         if (cart.length === 0) return 'Cart is empty';

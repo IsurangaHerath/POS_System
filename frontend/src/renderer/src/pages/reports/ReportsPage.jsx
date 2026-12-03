@@ -25,7 +25,7 @@ const REPORT_ENDPOINTS = {
 const ReportsPage = () => {
     const { error } = useToast();
     const { hasMinRole, currentUser } = useAuth();
-    const { formatPrice, convertPrice, currencySettings } = useCurrency();
+    const { convertPrice, currencySettings } = useCurrency();
 
     const canAccessReports = hasMinRole('manager');
 

@@ -7,14 +7,12 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
-import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
-import { get, put } from '../../services/api';
+import { get } from '../../services/api';
 
 const SettingsPage = () => {
-    const { theme, setTheme, isDark } = useTheme();
+    const { theme, setTheme } = useTheme();
     const { success, error: showError } = useToast();
-    const { user } = useAuth();
     const { currencies, updateCurrencySettings, fetchCurrencySettings } = useCurrency();
 
     const [settings, setSettings] = useState({

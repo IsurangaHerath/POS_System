@@ -1,5 +1,4 @@
 const db = require('../config/database');
-const logger = require('../utils/logger');
 
 class User {
     static async create(userData) {

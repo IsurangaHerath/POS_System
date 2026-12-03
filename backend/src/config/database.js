@@ -41,7 +41,7 @@ const databaseConfig = {
 const pool = mysql.createPool(databaseConfig);
 
 // Track connection health
-let connectionHealth = {
+const connectionHealth = {
     lastSuccessfulConnection: null,
     consecutiveFailures: 0,
     maxConsecutiveFailures: 5
@@ -85,15 +85,7 @@ async function testConnection(retries = 3, delay = 1000) {
     }
 }
 
-/**
- * Checks if database connection is healthy
- */
-function isHealthy() {
-    if (connectionHealth.consecutiveFailures >= connectionHealth.maxConsecutiveFailures) {
-        return false;
-    }
-    return true;
-}
+
 
 /**
  * Closes the database connection pool
@@ -215,12 +207,6 @@ async function deleteRows(tableName, whereClause, whereParams = [], connection =
 // TRANSACTION MANAGEMENT
 // ============================================
 
-/**
- * Gets a single connection from the pool
- */
-async function getConnection() {
-    return await pool.getConnection();
-}
 
 /**
  * Begins a new database transaction
@@ -253,7 +239,7 @@ async function rollbackTransaction(connection) {
     } catch (rollbackError) {
         logger.error('Rollback failed:', rollbackError.message);
     } finally {
-        try { connection.release(); } catch (_) {}
+        try { connection.release(); } catch (_) { /* connection already released */ }
     }
 }
 

@@ -160,7 +160,7 @@ const createPurchaseOrder = async (req, res, next) => {
 const receivePurchaseOrder = async (req, res, next) => {
     try {
         const { id } = req.params;
-        const { items, notes } = req.body;
+        const { items } = req.body;
         const userId = req.user.id;
 
         if (!Array.isArray(items) || items.length === 0) {
