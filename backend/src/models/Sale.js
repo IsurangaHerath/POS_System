@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { nextValue } = require('../utils/sequence');
 
 class Sale {
     static async create(saleData, tx = null) {
@@ -196,19 +197,17 @@ class Sale {
         return Number(result?.total) || 0;
     }
 
-    static async generateInvoiceNumber(tx = null) {
-        const date = new Date();
-        const datePart = date.toISOString().slice(0, 10).replace(/-/g, '');
-
-        const sql = `
-      SELECT COUNT(*) as count 
-      FROM sales 
-      WHERE DATE(sale_date) = CURRENT_DATE
-    `;
-        const result = await db.getOne(sql, [], tx);
-        const sequence = (result.count + 1).toString().padStart(4, '0');
-
-        return `INV${datePart}${sequence}`;
+    static async generateInvoiceNumber(tx) {
+        const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        const value = await nextValue(tx, 'invoice', datePart, async (conn) => {
+            const row = await db.getOne(
+                'SELECT COALESCE(MAX(CAST(SUBSTRING(invoice_number, 12) AS UNSIGNED)), 0) AS count FROM sales WHERE invoice_number LIKE ?',
+                [`INV${datePart}%`],
+                conn
+            );
+            return row.count;
+        });
+        return `INV${datePart}${value.toString().padStart(4, '0')}`;
     }
 
     static async logInventoryChange(productId, quantityChange, referenceId, referenceType, userId, notes = null, tx = null) {

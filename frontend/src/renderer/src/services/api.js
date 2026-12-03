@@ -86,6 +86,44 @@ api.interceptors.request.use(
 // RESPONSE INTERCEPTOR
 // ============================================
 
+// Single in-flight refresh shared by all concurrent 401s.
+let refreshPromise = null;
+
+const clearAuthAndRedirect = () => {
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('auth_refresh_token');
+    localStorage.removeItem('auth_user');
+    window.location.hash = '#/login';
+};
+
+/**
+ * Exchanges the stored refresh token for a new token pair.
+ * Uses bare axios (not `api`) so this call never re-enters the interceptor.
+ * @returns {Promise<string>} New access token
+ */
+const refreshAccessToken = () => {
+    if (!refreshPromise) {
+        const refreshToken = localStorage.getItem('auth_refresh_token');
+        if (!refreshToken) {
+            return Promise.reject(new Error('No refresh token'));
+        }
+        refreshPromise = axios
+            .post(`${currentApiUrl}/auth/refresh`, { refreshToken }, { timeout: API_TIMEOUT })
+            .then((res) => {
+                const { accessToken, refreshToken: newRefreshToken } = res.data.data;
+                localStorage.setItem('auth_token', accessToken);
+                if (newRefreshToken) {
+                    localStorage.setItem('auth_refresh_token', newRefreshToken);
+                }
+                return accessToken;
+            })
+            .finally(() => {
+                refreshPromise = null;
+            });
+    }
+    return refreshPromise;
+};
+
 /**
  * Interceptor that handles API responses and errors.
  * Performs automatic token cleanup on 401 errors and redirects to login.
@@ -108,16 +146,20 @@ api.interceptors.response.use(
 
         // Handle 401 Unauthorized - clear auth and redirect to login
         // Skip redirect for login/register endpoints (401 there means wrong credentials, not expired session)
-        if (error.response?.status === 401 && !originalRequest._retry && !originalRequest.url.includes('/auth/login') && !originalRequest.url.includes('/auth/register')) {
+        const url = originalRequest?.url || '';
+        const isAuthEndpoint = url.includes('/auth/login') || url.includes('/auth/register') || url.includes('/auth/refresh');
+        if (error.response?.status === 401 && !originalRequest._retry && !isAuthEndpoint) {
             originalRequest._retry = true;
 
-            // Clear authentication data from localStorage (browser environment)
-            localStorage.removeItem('auth_token');
-            localStorage.removeItem('auth_user');
-
-            // Redirect to login page using HashRouter-compatible path
-            window.location.hash = '#/login';
-            return Promise.reject(error);
+            // Try a silent refresh first; only log out if it fails.
+            try {
+                const newToken = await refreshAccessToken();
+                originalRequest.headers.Authorization = `Bearer ${newToken}`;
+                return api(originalRequest);
+            } catch (refreshError) {
+                clearAuthAndRedirect();
+                return Promise.reject(error);
+            }
         }
 
         // Handle network errors

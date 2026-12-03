@@ -49,9 +49,6 @@ const POSPage = () => {
 
     // Load customers and held bills for cashier quickly.
 
-    // Tax rate (can be made configurable)
-    const taxRate = 0.1; // 10%
-
     // Fetch products and categories
     useEffect(() => {
         const fetchData = async () => {
@@ -160,7 +157,8 @@ const POSPage = () => {
                             id: p.id, name: p.name, sku: p.sku, barcode: p.barcode,
                             price: parseFloat(p.selling_price) || 0,
                             stock_quantity: p.quantity_in_stock,
-                            min_stock_level: p.reorder_level
+                            min_stock_level: p.reorder_level,
+                            tax_rate: p.tax_rate
                         });
                     } else {
                         error('Product not found');
@@ -251,9 +249,14 @@ const POSPage = () => {
     const discountAmount = discount.type === 'percentage'
         ? (subtotal * discount.value) / 100
         : discount.value;
-    const taxableAmount = subtotal - discountAmount;
-    const taxAmount = taxableAmount * taxRate;
-    const total = taxableAmount + taxAmount;
+    // Mirrors the backend (saleController.createSale): tax is per product
+    // (product.tax_rate %) on the line amount, and the invoice discount is
+    // taken off after tax. The server total is authoritative.
+    const taxAmount = cart.reduce(
+        (sum, item) => sum + ((parseFloat(item.price) || 0) * item.quantity * (parseFloat(item.tax_rate) || 0)) / 100,
+        0
+    );
+    const total = Math.round((subtotal + taxAmount - discountAmount) * 100) / 100;
     const change = parseFloat(amountReceived) - total;
 
     // Handle payment
@@ -341,8 +344,8 @@ const POSPage = () => {
         <div class="divider"></div>
         <div class="item"><span>Subtotal:</span><span>${formatPrice(subtotal)}</span></div>
         ${discountAmount > 0 ? `<div class="item"><span>Discount:</span><span>-${formatPrice(discountAmount)}</span></div>` : ''}
-        <div class="item"><span>Tax (10%):</span><span>${formatPrice(taxAmount)}</span></div>
-        <div class="item total"><span>Total:</span><span>${formatPrice(total)}</span></div>
+        <div class="item"><span>Tax:</span><span>${formatPrice(Number(sale.tax_amount ?? taxAmount))}</span></div>
+        <div class="item total"><span>Total:</span><span>${formatPrice(Number(sale.total_amount ?? total))}</span></div>
         <div class="divider"></div>
         <div class="item"><span>Payment:</span><span>${paymentMethod.toUpperCase()}</span></div>
         <div class="item"><span>Amount Received:</span><span>${formatPrice(parseFloat(amountReceived))}</span></div>
@@ -550,7 +553,7 @@ const POSPage = () => {
                             </div>
                         )}
                         <div className="flex justify-between text-gray-600 dark:text-gray-400">
-                            <span>Tax (10%)</span>
+                            <span>Tax</span>
                             <span>{formatPrice(taxAmount)}</span>
                         </div>
                         <div className="flex justify-between text-lg font-bold text-gray-900 dark:text-white pt-2 border-t border-gray-200 dark:border-gray-700">

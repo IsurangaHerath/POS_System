@@ -632,3 +632,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- =============================================
 -- Schema creation complete
 -- =============================================
+-- Atomic per-day document counters (invoice / return numbers)
+CREATE TABLE IF NOT EXISTS number_sequences (
+    name VARCHAR(30) NOT NULL,
+    period VARCHAR(8) NOT NULL,
+    seq_value INT NOT NULL,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO number_sequences (name, period, seq_value) VALUES ('invoice', '', 0), ('return', '', 0);

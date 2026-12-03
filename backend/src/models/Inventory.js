@@ -67,7 +67,7 @@ class Inventory {
             p.sku,
             p.quantity_in_stock,
             p.reorder_level,
-            COALESCE(i.quantity_available, p.quantity_in_stock) as quantity_available,
+            p.quantity_in_stock as quantity_available,
             COALESCE(i.quantity_reserved, 0) as quantity_reserved,
             COALESCE(i.quantity_ordered, 0) as quantity_ordered,
             i.last_stock_check,

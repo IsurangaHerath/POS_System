@@ -169,11 +169,12 @@ export const AuthProvider = ({ children }) => {
             console.log('[Auth] responseData.tokens exists:', !!responseData.tokens);
             console.log('[Auth] responseData.user exists:', !!responseData.user);
             console.log('[Auth] responseData.token exists:', !!responseData.token);
-            let userData, token;
+            let userData, token, refreshToken;
             
             if (responseData.tokens) {
                 userData = responseData.user;
                 token = responseData.tokens.accessToken;
+                refreshToken = responseData.tokens.refreshToken;
             } else {
                 userData = responseData.user;
                 token = responseData.token;
@@ -182,7 +183,7 @@ export const AuthProvider = ({ children }) => {
             console.log('[Auth] Extracted user:', userData);
             console.log('[Auth] Extracted token:', token ? 'present' : 'missing');
 
-            await saveAuthData(token, userData);
+            await saveAuthData(token, userData, refreshToken);
 
             setAuthToken(token);
             setCurrentUser(userData);
@@ -208,13 +209,14 @@ export const AuthProvider = ({ children }) => {
             console.log('[Auth] Register response:', response.data);
 
             // Handle different response formats
-            let registeredUser, authToken;
+            let registeredUser, authToken, refreshToken;
             
             if (response.data.data) {
                 const responsePayload = response.data.data;
                 if (responsePayload.tokens) {
                     registeredUser = responsePayload.user;
                     authToken = responsePayload.tokens.accessToken;
+                    refreshToken = responsePayload.tokens.refreshToken;
                 } else {
                     registeredUser = responsePayload.user;
                     authToken = responsePayload.token;
@@ -229,7 +231,7 @@ export const AuthProvider = ({ children }) => {
             }
 
             // Store authentication data
-            await saveAuthData(authToken, registeredUser);
+            await saveAuthData(authToken, registeredUser, refreshToken);
 
             setAuthToken(authToken);
             setCurrentUser(registeredUser);
@@ -248,8 +250,11 @@ export const AuthProvider = ({ children }) => {
      * @param {string} token - Authentication token
      * @param {Object} user - User data
      */
-    const saveAuthData = async (token, user) => {
+    const saveAuthData = async (token, user, refreshToken) => {
         localStorage.setItem('auth_token', token);
+        if (refreshToken) {
+            localStorage.setItem('auth_refresh_token', refreshToken);
+        }
         localStorage.setItem('auth_user', JSON.stringify(user));
     };
 
@@ -271,6 +276,7 @@ export const AuthProvider = ({ children }) => {
      */
     const performLogout = async () => {
         localStorage.removeItem('auth_token');
+        localStorage.removeItem('auth_refresh_token');
         localStorage.removeItem('auth_user');
 
         setAuthToken(null);

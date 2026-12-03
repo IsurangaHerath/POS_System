@@ -151,8 +151,8 @@ const ownerOrAdmin = (resourceIdParam = 'userId') => {
             return unauthorizedResponse(res, 'Authentication required');
         }
 
-        // Admin can access any resource
-        if (req.user.role === ROLES.ADMIN) {
+        // Owner and admin can access any resource
+        if (req.user.role === ROLES.OWNER || req.user.role === ROLES.ADMIN) {
             return next();
         }
 

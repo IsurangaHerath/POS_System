@@ -208,6 +208,20 @@ async function migrate() {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     `, 'cash_register_entries');
 
+    // ============ NUMBER SEQUENCES ============
+    await ensureTable(conn, `
+        CREATE TABLE IF NOT EXISTS number_sequences (
+            name VARCHAR(30) NOT NULL,
+            period VARCHAR(8) NOT NULL,
+            seq_value INT NOT NULL,
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (name)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `, 'number_sequences');
+    await conn.query(
+        "INSERT IGNORE INTO number_sequences (name, period, seq_value) VALUES ('invoice', '', 0), ('return', '', 0)"
+    );
+
     // ============ HELD BILLS ============
     await ensureTable(conn, `
         CREATE TABLE IF NOT EXISTS held_bills (

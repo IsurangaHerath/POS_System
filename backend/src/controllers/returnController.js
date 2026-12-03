@@ -8,6 +8,7 @@
 
 const ReturnModel = require('../models/Return');
 const Sale = require('../models/Sale');
+const Product = require('../models/Product');
 const Customer = require('../models/Customer');
 const { successResponse, createdResponse, paginatedResponse } = require('../utils/response');
 const { NotFoundError, ValidationError, ConflictError } = require('../middleware/errorHandler');
@@ -77,6 +78,9 @@ const createReturn = async (request, response, next) => {
         }
 
         const returnResult = await database.transaction(async (tx) => {
+            // Lock the sale row so concurrent returns against the same sale are
+            // serialised; otherwise both could pass the over-refund check below.
+            await database.getOne('SELECT id FROM sales WHERE id = ? FOR UPDATE', [sale_id], tx);
             const sale = await Sale.findById(sale_id, tx);
             if (!sale) {
                 throw new NotFoundError('Sale not found');
@@ -136,11 +140,8 @@ const createReturn = async (request, response, next) => {
 
                 // Restore stock and log the inventory movement.
                 if (item.product_id) {
-                    await database.query(
-                        'UPDATE products SET quantity_in_stock = quantity_in_stock + ? WHERE id = ?',
-                        [qty, item.product_id],
-                        tx
-                    );
+                    // Product.updateStock keeps products and inventory in sync.
+                    await Product.updateStock(item.product_id, qty, tx);
                     await Sale.logInventoryChange(
                         item.product_id,
                         qty,
@@ -153,7 +154,7 @@ const createReturn = async (request, response, next) => {
                 }
             }
 
-            const returnNumber = await ReturnModel.generateNumber();
+            const returnNumber = await ReturnModel.generateNumber(tx);
             const refundAmount = subtotal + taxAmount;
             const returnId = await ReturnModel.create({
                 return_number: returnNumber,

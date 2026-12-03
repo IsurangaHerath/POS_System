@@ -5,6 +5,7 @@
  */
 
 const db = require('../config/database');
+const { nextValue } = require('../utils/sequence');
 
 class Return {
     /**
@@ -148,13 +149,17 @@ class Return {
     /**
      * Generate the next return number.
      */
-    static async generateNumber() {
+    static async generateNumber(tx) {
         const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-        const result = await db.getOne(
-            `SELECT COUNT(*) AS count FROM returns WHERE DATE(created_at) = CURDATE()`
-        );
-        const sequence = (result.count + 1).toString().padStart(4, '0');
-        return `RTN${datePart}${sequence}`;
+        const value = await nextValue(tx, 'return', datePart, async (conn) => {
+            const row = await db.getOne(
+                'SELECT COALESCE(MAX(CAST(SUBSTRING(return_number, 12) AS UNSIGNED)), 0) AS count FROM returns WHERE return_number LIKE ?',
+                [`RTN${datePart}%`],
+                conn
+            );
+            return row.count;
+        });
+        return `RTN${datePart}${value.toString().padStart(4, '0')}`;
     }
 }
 
