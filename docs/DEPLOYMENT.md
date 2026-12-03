@@ -60,8 +60,8 @@ Go to *Settings → Secrets and variables → Actions*.
 | Secret | `RENDER_API_KEY` | Render API key |
 | Variable | `PRODUCTION_BACKEND_SERVICE_ID` | `srv-…` |
 | Variable | `PRODUCTION_FRONTEND_SERVICE_ID` | `srv-…` |
-| Variable | `PRODUCTION_API_URL` | `https://pos-system-x61a.onrender.com/api` |
-| Variable | `PRODUCTION_WEB_URL` | `https://pos-system-1-aia1.onrender.com` |
+| Variable | `PRODUCTION_API_URL` | `https://pos-backend-f1wt.onrender.com/api` |
+| Variable | `PRODUCTION_WEB_URL` | `https://pos-frontend-6zgs.onrender.com` |
 | Variable | `STAGING_BACKEND_SERVICE_ID` | `srv-…` (optional) |
 | Variable | `STAGING_FRONTEND_SERVICE_ID` | `srv-…` (optional) |
 | Variable | `STAGING_API_URL` | staging API URL ending in `/api` (optional) |
