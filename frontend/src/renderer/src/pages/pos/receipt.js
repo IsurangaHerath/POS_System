@@ -42,7 +42,9 @@ const resolveLogoUrl = (logo) => {
  */
 export const buildReceiptHtml = ({ sale, items, payments, store = {}, cashierName, customerName, formatPrice }) => {
     const money = (v) => escapeHtml(formatPrice(Number(v) || 0));
-    const logoUrl = resolveLogoUrl(store.receipt_logo);
+    // Configured logo first; fall back to the bundled brand mark if it's missing or fails to load.
+    const fallbackLogo = resolveLogoUrl('/logo.svg');
+    const logoUrl = resolveLogoUrl(store.receipt_logo) || fallbackLogo;
     const date = new Date(sale.sale_date || sale.created_at || Date.now());
     const discount = Number(sale.discount_amount) || 0;
 
@@ -81,8 +83,8 @@ export const buildReceiptHtml = ({ sale, items, payments, store = {}, cashierNam
 </head>
 <body>
   <div class="center">
-    ${logoUrl ? `<img class="logo" src="${escapeHtml(logoUrl)}" onerror="this.remove()" alt="">` : ''}
-    <div class="store">${escapeHtml(store.store_name || 'POS System')}</div>
+    ${logoUrl ? `<img class="logo" src="${escapeHtml(logoUrl)}" data-fallback="${escapeHtml(fallbackLogo || '')}" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback}else{this.remove()}" alt="">` : ''}
+    <div class="store">${escapeHtml(store.store_name || 'POS Lanka')}</div>
     ${store.store_address ? `<div class="muted">${escapeHtml(store.store_address)}</div>` : ''}
     ${store.store_phone ? `<div class="muted">Tel: ${escapeHtml(store.store_phone)}</div>` : ''}
     ${store.tax_number ? `<div class="muted">VAT Reg: ${escapeHtml(store.tax_number)}</div>` : ''}

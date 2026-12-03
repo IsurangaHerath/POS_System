@@ -171,8 +171,8 @@ const SettingsPage = () => {
                         </div>
                     </div>
 
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
-                        <p className="text-sm text-blue-800 dark:text-blue-200">
+                    <div className="bg-primary-50 dark:bg-primary-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-primary-800 dark:text-primary-200">
                             <strong>Current Display:</strong> {currencySettings.currency_symbol}10.00
                             <br />
                             Example: A product costing 10 will display as {currencySettings.currency_symbol}10.00
@@ -203,7 +203,7 @@ const SettingsPage = () => {
                             <button
                                 onClick={() => setTheme('light')}
                                 className={`flex-1 p-4 rounded-lg border-2 transition-colors ${theme === 'light'
-                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
                                         : 'border-gray-200 dark:border-gray-700'
                                     }`}
                             >
@@ -215,7 +215,7 @@ const SettingsPage = () => {
                             <button
                                 onClick={() => setTheme('dark')}
                                 className={`flex-1 p-4 rounded-lg border-2 transition-colors ${theme === 'dark'
-                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20'
                                         : 'border-gray-200 dark:border-gray-700'
                                     }`}
                             >
@@ -292,7 +292,7 @@ const SettingsPage = () => {
                             name="taxEnabled"
                             checked={settings.taxEnabled}
                             onChange={handleChange}
-                            className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                            className="w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500"
                         />
                         <span className="text-sm text-gray-700 dark:text-gray-300">Enable tax calculation</span>
                     </label>
@@ -327,7 +327,7 @@ const SettingsPage = () => {
                             name="autoPrintReceipt"
                             checked={settings.autoPrintReceipt}
                             onChange={handleChange}
-                            className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                            className="w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500"
                         />
                         <span className="text-sm text-gray-700 dark:text-gray-300">Auto-print receipt after sale</span>
                     </label>

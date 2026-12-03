@@ -34,7 +34,7 @@ export const PageHeader = ({ title, subtitle, children }) => (
 
 export const Spinner = ({ className = 'h-64' }) => (
     <div className={`flex items-center justify-center ${className}`}>
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" role="status" aria-label="Loading" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" role="status" aria-label="Loading" />
     </div>
 );
 
@@ -66,7 +66,7 @@ export const StatCard = ({ label, value, tone = 'default', hint }) => (
 export const IconButton = ({ icon, label, onClick, tone = 'default', disabled }) => {
     const toneClass = tone === 'danger'
         ? 'hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20'
-        : 'hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20';
+        : 'hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20';
     return (
         <button
             type="button"

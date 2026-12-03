@@ -79,96 +79,82 @@ const getSummary = async (req, res, next) => {
  */
 const getSalesChartData = async (req, res, next) => {
     try {
-        const { period = 'week' } = req.query;
-
-        let labels = [];
-        let data = [];
-
+        const period = ['day', 'week', 'month', 'year'].includes(req.query.period) ? req.query.period : 'week';
         const db = require('../config/database');
 
+        // "Now" from the database, so buckets match the sale_date values it stores.
+        const now = await db.getOne(
+            "SELECT DATE_FORMAT(NOW(), '%Y-%m-%d') AS today, DAY(NOW()) AS day, MONTH(NOW()) AS month"
+        );
+        const totals = async (keyExpr, where) => {
+            const rows = await db.getMany(`
+                SELECT ${keyExpr} AS bucket, COALESCE(SUM(total_amount), 0) AS value
+                FROM sales
+                WHERE status = 'completed' AND ${where}
+                GROUP BY bucket
+            `);
+            return new Map(rows.map((r) => [String(r.bucket), Number(r.value) || 0]));
+        };
+
+        // Every bucket is returned (zero when there were no sales) so the chart
+        // shows quiet periods instead of silently skipping them.
+        let points = [];
         switch (period) {
             case 'day': {
-                // Hourly data for today
-                const hourlyData = await db.getMany(`
-          SELECT 
-            HOUR(sale_date) as label,
-            COALESCE(SUM(total_amount), 0) as value
-          FROM sales
-          WHERE DATE(sale_date) = CURRENT_DATE AND status = 'completed'
-          GROUP BY HOUR(sale_date)
-          ORDER BY label
-        `);
-                labels = hourlyData.map(d => `${d.label}:00`);
-                data = hourlyData.map(d => d.value);
+                const byHour = await totals('HOUR(sale_date)', 'DATE(sale_date) = CURRENT_DATE');
+                points = Array.from({ length: 24 }, (_, h) => ({
+                    key: String(h),
+                    label: `${String(h).padStart(2, '0')}:00`,
+                    value: byHour.get(String(h)) || 0
+                }));
                 break;
             }
-
             case 'week': {
-                // Daily data for last 7 days
-                const weeklyData = await db.getMany(`
-          SELECT 
-            DATE(sale_date) as label,
-            COALESCE(SUM(total_amount), 0) as value
-          FROM sales
-          WHERE sale_date >= DATE_SUB(CURRENT_DATE, INTERVAL 7 DAY)
-            AND status = 'completed'
-          GROUP BY DATE(sale_date)
-          ORDER BY label
-        `);
-                labels = weeklyData.map(d => {
-                    const date = new Date(d.label);
-                    return date.toLocaleDateString('en-US', { weekday: 'short' });
+                const byDate = await totals(
+                    "DATE_FORMAT(sale_date, '%Y-%m-%d')",
+                    'sale_date >= DATE_SUB(CURRENT_DATE, INTERVAL 6 DAY)'
+                );
+                const today = new Date(`${now.today}T00:00:00Z`);
+                points = Array.from({ length: 7 }, (_, i) => {
+                    const d = new Date(today);
+                    d.setUTCDate(today.getUTCDate() - (6 - i));
+                    const key = d.toISOString().slice(0, 10);
+                    const label = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+                    return { key, label, value: byDate.get(key) || 0 };
                 });
-                data = weeklyData.map(d => d.value);
                 break;
             }
-
             case 'month': {
-                // Daily data for current month
-                const monthlyData = await db.getMany(`
-          SELECT 
-            DAY(sale_date) as label,
-            COALESCE(SUM(total_amount), 0) as value
-          FROM sales
-          WHERE MONTH(sale_date) = MONTH(CURRENT_DATE)
-            AND YEAR(sale_date) = YEAR(CURRENT_DATE)
-            AND status = 'completed'
-          GROUP BY DAY(sale_date)
-          ORDER BY label
-        `);
-                labels = monthlyData.map(d => `Day ${d.label}`);
-                data = monthlyData.map(d => d.value);
+                const byDay = await totals(
+                    'DAY(sale_date)',
+                    'MONTH(sale_date) = MONTH(CURRENT_DATE) AND YEAR(sale_date) = YEAR(CURRENT_DATE)'
+                );
+                points = Array.from({ length: Number(now.day) }, (_, i) => ({
+                    key: String(i + 1),
+                    label: String(i + 1),
+                    value: byDay.get(String(i + 1)) || 0
+                }));
                 break;
             }
-
             case 'year': {
-                // Monthly data for current year
-                const yearlyData = await db.getMany(`
-          SELECT 
-            MONTH(sale_date) as label,
-            COALESCE(SUM(total_amount), 0) as value
-          FROM sales
-          WHERE YEAR(sale_date) = YEAR(CURRENT_DATE)
-            AND status = 'completed'
-          GROUP BY MONTH(sale_date)
-          ORDER BY label
-        `);
-                const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                labels = yearlyData.map(d => monthNames[d.label - 1]);
-                data = yearlyData.map(d => d.value);
+                const byMonth = await totals('MONTH(sale_date)', 'YEAR(sale_date) = YEAR(CURRENT_DATE)');
+                const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                points = Array.from({ length: Number(now.month) }, (_, i) => ({
+                    key: String(i + 1),
+                    label: names[i],
+                    value: byMonth.get(String(i + 1)) || 0
+                }));
                 break;
             }
         }
 
         const chartData = {
-            labels,
-            datasets: [
-                {
-                    label: 'Sales',
-                    data
-                }
-            ]
+            period,
+            points,
+            total: points.reduce((sum, p) => sum + p.value, 0),
+            // Kept for backwards compatibility with earlier clients.
+            labels: points.map((p) => p.label),
+            datasets: [{ label: 'Sales', data: points.map((p) => p.value) }]
         };
 
         return successResponse(res, chartData);

@@ -313,7 +313,7 @@ const CustomersPage = () => {
                                     aria-checked={payment.method === m}
                                     onClick={() => setPayment((p) => ({ ...p, method: m }))}
                                     className={`min-h-[44px] rounded-lg border-2 text-sm font-medium ${payment.method === m
-                                        ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                                        ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
                                         : 'border-gray-200 dark:border-gray-700'}`}
                                 >
                                     {PAYMENT_METHOD_LABELS[m]}

@@ -277,7 +277,7 @@ const ProductForm = ({ product, categories, onSave, onCancel }) => {
                             name="is_active"
                             checked={formData.is_active}
                             onChange={handleChange}
-                            className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                            className="w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500"
                         />
                         <span className="text-sm text-gray-700 dark:text-gray-300">Active product</span>
                     </label>

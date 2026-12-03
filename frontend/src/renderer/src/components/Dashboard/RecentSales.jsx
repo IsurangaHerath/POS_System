@@ -8,13 +8,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 const RecentSales = ({ sales, formatCurrency }) => {
-    // Sample data if no data provided
-    const recentSales = sales.length > 0 ? sales : [
-        { id: 1, invoice_number: 'INV-001', total_amount: 125.50, payment_method: 'cash', created_at: new Date(), status: 'completed' },
-        { id: 2, invoice_number: 'INV-002', total_amount: 89.99, payment_method: 'card', created_at: new Date(Date.now() - 3600000), status: 'completed' },
-        { id: 3, invoice_number: 'INV-003', total_amount: 245.00, payment_method: 'cash', created_at: new Date(Date.now() - 7200000), status: 'completed' },
-        { id: 4, invoice_number: 'INV-004', total_amount: 67.25, payment_method: 'card', created_at: new Date(Date.now() - 10800000), status: 'completed' }
-    ];
+    // Real data only: never show invented rows on a live dashboard.
+    const recentSales = sales || [];
 
     // Format time
     const formatTime = (date) => {
@@ -43,8 +38,8 @@ const RecentSales = ({ sales, formatCurrency }) => {
                 );
             case 'card':
                 return (
-                    <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                        <svg className="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 flex items-center justify-center">
+                        <svg className="w-4 h-4 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                         </svg>
                     </div>
@@ -68,7 +63,7 @@ const RecentSales = ({ sales, formatCurrency }) => {
                 </h3>
                 <Link
                     to="/sales"
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
                 >
                     View All
                 </Link>

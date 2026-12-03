@@ -13,7 +13,7 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 const LOCALE_STORAGE_KEY = 'pos_locale';
 
 // -------------------- Dictionaries --------------------
-const dictionaries = {
+export const dictionaries = {
     en: {
         // Nav
         'nav.dashboard': 'Dashboard',
@@ -27,7 +27,7 @@ const dictionaries = {
         'nav.suppliers': 'Suppliers',
         'nav.expenses': 'Expenses',
         'nav.reports': 'Reports',
-        'nav.users': 'Employees',
+        'nav.users': 'Users',
         'nav.settings': 'Settings',
         'nav.returns': 'Returns',
         'nav.cashRegister': 'Cash Register',
@@ -44,7 +44,20 @@ const dictionaries = {
         'common.subtotal': 'Subtotal',
         'common.discount': 'Discount',
         'common.tax': 'Tax',
-        'common.balance': 'Balance'
+        'common.balance': 'Balance',
+        'nav.purchaseOrders': 'Purchase Orders',
+        'nav.profile': 'Profile',
+        'nav.logout': 'Log out',
+        'nav.section.sales': 'Sales',
+        'nav.section.stock': 'Stock',
+        'nav.section.finance': 'Finance',
+        'nav.section.admin': 'Administration',
+        'a11y.language': 'Language',
+        'a11y.toggleMenu': 'Show or hide menu',
+        'a11y.closeMenu': 'Close menu',
+        'a11y.lightMode': 'Switch to light mode',
+        'a11y.darkMode': 'Switch to dark mode',
+        'a11y.userMenu': 'User menu'
     },
     si: {
         'nav.dashboard': 'උපකරණ පුවරුව',
@@ -58,7 +71,7 @@ const dictionaries = {
         'nav.suppliers': 'සැපයුම්කරුවන්',
         'nav.expenses': 'වියදම්',
         'nav.reports': 'වාර්තා',
-        'nav.users': 'සේවකයින්',
+        'nav.users': 'පරිශීලකයින්',
         'nav.settings': 'සැකසුම්',
         'nav.returns': 'ආපසු',
         'nav.cashRegister': 'මුදල් ලේඛනය',
@@ -74,7 +87,20 @@ const dictionaries = {
         'common.subtotal': 'අතුරු එකතුව',
         'common.discount': 'වට්ටම',
         'common.tax': 'බද්ද',
-        'common.balance': 'ශේෂය'
+        'common.balance': 'ශේෂය',
+        'nav.purchaseOrders': 'මිලදී ගැනුම් ඇණවුම්',
+        'nav.profile': 'පැතිකඩ',
+        'nav.logout': 'ඉවත් වන්න',
+        'nav.section.sales': 'විකුණුම්',
+        'nav.section.stock': 'තොග',
+        'nav.section.finance': 'මූල්‍ය',
+        'nav.section.admin': 'පරිපාලනය',
+        'a11y.language': 'භාෂාව',
+        'a11y.toggleMenu': 'මෙනුව පෙන්වන්න හෝ සඟවන්න',
+        'a11y.closeMenu': 'මෙනුව වසන්න',
+        'a11y.lightMode': 'ආලෝක ප්‍රකාරයට මාරු වන්න',
+        'a11y.darkMode': 'අඳුරු ප්‍රකාරයට මාරු වන්න',
+        'a11y.userMenu': 'පරිශීලක මෙනුව'
     },
     ta: {
         'nav.dashboard': 'டாஷ்போர்டு',
@@ -88,7 +114,7 @@ const dictionaries = {
         'nav.suppliers': 'சப்ளையர்கள்',
         'nav.expenses': 'செலவுகள்',
         'nav.reports': 'அறிக்கைகள்',
-        'nav.users': 'ஊழியர்கள்',
+        'nav.users': 'பயனர்கள்',
         'nav.settings': 'அமைப்புகள்',
         'nav.returns': 'திருப்பங்கள்',
         'nav.cashRegister': 'பண பதிவேடு',
@@ -104,11 +130,24 @@ const dictionaries = {
         'common.subtotal': 'துணைத்தொகை',
         'common.discount': 'தள்ளுபடி',
         'common.tax': 'வரி',
-        'common.balance': 'இருப்பு'
+        'common.balance': 'இருப்பு',
+        'nav.purchaseOrders': 'கொள்முதல் ஆணைகள்',
+        'nav.profile': 'சுயவிவரம்',
+        'nav.logout': 'வெளியேறு',
+        'nav.section.sales': 'விற்பனை',
+        'nav.section.stock': 'இருப்பு',
+        'nav.section.finance': 'நிதி',
+        'nav.section.admin': 'நிர்வாகம்',
+        'a11y.language': 'மொழி',
+        'a11y.toggleMenu': 'மெனுவைக் காட்டு அல்லது மறை',
+        'a11y.closeMenu': 'மெனுவை மூடு',
+        'a11y.lightMode': 'ஒளி பயன்முறைக்கு மாறு',
+        'a11y.darkMode': 'இருண்ட பயன்முறைக்கு மாறு',
+        'a11y.userMenu': 'பயனர் மெனு'
     }
 };
 
-const LOCALES = ['en', 'si', 'ta'];
+export const LOCALES = ['en', 'si', 'ta'];
 
 const i18nContext = createContext(null);
 

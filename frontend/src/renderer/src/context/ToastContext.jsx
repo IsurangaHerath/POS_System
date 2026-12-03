@@ -103,10 +103,9 @@ export const ToastProvider = ({ children }) => {
  * Toast Container Component
  */
 const ToastContainer = ({ toasts, removeToast }) => {
-    if (toasts.length === 0) return null;
-
+    // Always mounted so screen readers register the live region before a toast appears.
     return (
-        <div className="fixed top-4 right-4 z-50 flex flex-col gap-2">
+        <div className="fixed top-4 right-4 z-[60] flex flex-col gap-2" aria-live="polite" aria-relevant="additions">
             {toasts.map(toast => (
                 <Toast key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
             ))}
@@ -128,7 +127,7 @@ const Toast = ({ toast, onClose }) => {
                 return 'bg-yellow-50 dark:bg-yellow-900/30 border-yellow-200 dark:border-yellow-800 text-yellow-800 dark:text-yellow-200';
             case TOAST_TYPES.INFO:
             default:
-                return 'bg-blue-50 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200';
+                return 'bg-primary-50 dark:bg-primary-900/30 border-primary-200 dark:border-primary-800 text-primary-800 dark:text-primary-200';
         }
     };
 
@@ -163,14 +162,18 @@ const Toast = ({ toast, onClose }) => {
     };
 
     return (
-        <div className={`flex items-center gap-3 px-4 py-3 rounded-lg border shadow-lg animate-slide-down min-w-[300px] max-w-md ${getToastStyles()}`}>
-            <span className="flex-shrink-0">{getIcon()}</span>
+        <div
+            role={toast.type === TOAST_TYPES.ERROR ? 'alert' : 'status'}
+            className={`flex items-center gap-3 px-4 py-3 rounded-lg border shadow-lg animate-slide-down min-w-[300px] max-w-md ${getToastStyles()}`}
+        >
+            <span className="flex-shrink-0" aria-hidden="true">{getIcon()}</span>
             <p className="flex-1 text-sm font-medium">{toast.message}</p>
             <button
                 onClick={onClose}
+                aria-label="Dismiss notification"
                 className="flex-shrink-0 p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
             >
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                     <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                 </svg>
             </button>

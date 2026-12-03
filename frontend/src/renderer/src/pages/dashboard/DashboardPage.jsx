@@ -16,6 +16,8 @@ import { useCurrency } from '../../context/CurrencyContext';
 
 // Dashboard component imports
 import StatCard from '../../components/Dashboard/StatCard';
+import SalesChart from '../../components/Dashboard/SalesChart';
+import { Banknote, ShoppingBag, TrendingUp, TriangleAlert } from 'lucide-react';
 import TopProducts from '../../components/Dashboard/TopProducts';
 import LowStockAlert from '../../components/Dashboard/LowStockAlert';
 import RecentSales from '../../components/Dashboard/RecentSales';
@@ -147,7 +149,7 @@ const DashboardPage = () => {
     if (isLoading) {
         return (
             <div className="flex items-center justify-center h-96">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
         );
     }
@@ -165,7 +167,7 @@ const DashboardPage = () => {
                     </p>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400">
-                    {new Date().toLocaleDateString('en-US', {
+                    {new Date().toLocaleDateString('en-GB', {
                         weekday: 'long',
                         year: 'numeric',
                         month: 'long',
@@ -174,61 +176,41 @@ const DashboardPage = () => {
                 </div>
             </div>
 
-            {/* Statistics Cards */}
+            {/* KPIs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                {/* Today's Sales Card */}
                 <StatCard
-                    title="Today's Sales"
+                    title="Today's sales"
                     value={formatCurrency(dashboardData.stats.todaySales)}
-                    subtitle={`${dashboardData.stats.todayOrders} orders`}
-                    icon={
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                    }
-                    color="blue"
+                    subtitle={`${dashboardData.stats.todayOrders} ${dashboardData.stats.todayOrders === 1 ? 'sale' : 'sales'}`}
+                    icon={<Banknote className="w-6 h-6" />}
+                    color="primary"
                 />
-                
-                {/* Monthly Revenue Card */}
                 <StatCard
-                    title="Monthly Revenue"
+                    title="Average sale today"
+                    value={formatCurrency(dashboardData.stats.todayOrders > 0 ? dashboardData.stats.todaySales / dashboardData.stats.todayOrders : 0)}
+                    subtitle="Per completed sale"
+                    icon={<ShoppingBag className="w-6 h-6" />}
+                    color="accent"
+                />
+                <StatCard
+                    title="This month"
                     value={formatCurrency(dashboardData.stats.monthlyRevenue)}
-                    subtitle={`${dashboardData.stats.monthlyOrders} orders`}
-                    icon={
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                        </svg>
-                    }
-                    color="green"
+                    subtitle={`${dashboardData.stats.monthlyOrders} ${dashboardData.stats.monthlyOrders === 1 ? 'sale' : 'sales'}`}
+                    icon={<TrendingUp className="w-6 h-6" />}
+                    color="neutral"
                 />
-                
-                {/* Total Products Card */}
                 <StatCard
-                    title="Total Products"
-                    value={dashboardData.stats.totalProducts}
-                    subtitle="Active products"
-                    icon={
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                        </svg>
-                    }
-                    color="purple"
-                />
-                
-                {/* Low Stock Alert Card */}
-                <StatCard
-                    title="Low Stock Alert"
+                    title="Low stock"
                     value={dashboardData.stats.lowStockCount}
-                    subtitle="Products need restock"
-                    icon={
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                    }
-                    color="red"
+                    subtitle={`of ${dashboardData.stats.totalProducts} active products`}
+                    icon={<TriangleAlert className="w-6 h-6" />}
+                    color={dashboardData.stats.lowStockCount > 0 ? 'critical' : 'neutral'}
                     alert={dashboardData.stats.lowStockCount > 0}
                 />
             </div>
+
+            {/* Sales over time */}
+            <SalesChart />
 
             {/* Top Products and Low Stock Alert Row */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

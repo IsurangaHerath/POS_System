@@ -211,7 +211,7 @@ const UsersPage = () => {
             <div className="card overflow-hidden">
                 {isLoading ? (
                     <div className="flex items-center justify-center h-64">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -264,7 +264,7 @@ const UsersPage = () => {
                                             <div className="flex items-center justify-end gap-2">
                                                 <button
                                                     onClick={() => handleEdit(user)}
-                                                    className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg"
+                                                    className="p-2 text-gray-500 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-900/20 rounded-lg"
                                                     title="Edit"
                                                 >
                                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -385,7 +385,7 @@ const UsersPage = () => {
                                     name="is_active"
                                     checked={formData.is_active}
                                     onChange={handleChange}
-                                    className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                                    className="w-4 h-4 text-primary-600 rounded border-gray-300 focus:ring-primary-500"
                                 />
                                 <span className="text-sm text-gray-700 dark:text-gray-300">Active user</span>
                             </label>

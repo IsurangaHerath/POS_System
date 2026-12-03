@@ -33,7 +33,7 @@ export const AuthInitializer = ({ children }) => {
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-gray-900">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
             </div>
         );
     }
@@ -108,9 +108,23 @@ export const AuthProvider = ({ children }) => {
                     localStorage.setItem('auth_user', JSON.stringify(validatedUser));
                 } catch (apiError) {
                     clearTimeout(timeoutId);
-                    // Token validation failed - clear auth
-                    console.warn('Token validation failed:', apiError.message);
-                    await performLogout();
+                    // Only an explicit 401 (after the interceptor's refresh attempt) means the
+                    // session is invalid. Timeouts (e.g. a sleeping Render instance), network
+                    // errors, 429 and 5xx keep the stored session; the next API call
+                    // re-validates it through the refresh-token flow.
+                    if (apiError.response?.status === 401) {
+                        console.warn('Session expired:', apiError.message);
+                        await performLogout();
+                    } else {
+                        console.warn('Could not verify session, continuing offline-tolerant:', apiError.message);
+                        try {
+                            setAuthToken(storedToken);
+                            setCurrentUser(JSON.parse(storedUser));
+                            setIsAuthenticated(true);
+                        } catch {
+                            await performLogout();
+                        }
+                    }
                 }
             } catch (error) {
                 console.error('Auth initialization error:', error);

@@ -320,7 +320,7 @@ const ReturnsPage = () => {
                                             </tbody>
                                         </table>
                                     </div>
-                                    <button type="button" onClick={returnAll} className="text-sm font-medium text-blue-600 hover:text-blue-700">
+                                    <button type="button" onClick={returnAll} className="text-sm font-medium text-primary-600 hover:text-primary-700">
                                         Return everything still returnable
                                     </button>
 
@@ -335,7 +335,7 @@ const ReturnsPage = () => {
                                                     aria-checked={refundMethod === m}
                                                     onClick={() => setRefundMethod(m)}
                                                     className={`min-h-[44px] rounded-lg border-2 text-sm font-medium ${refundMethod === m
-                                                        ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                                                        ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
                                                         : 'border-gray-200 dark:border-gray-700'}`}
                                                 >
                                                     {PAYMENT_METHOD_LABELS[m]}

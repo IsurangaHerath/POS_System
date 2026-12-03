@@ -8,12 +8,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 
 const LowStockAlert = ({ products }) => {
-    // Sample data if no data provided
-    const lowStockProducts = products.length > 0 ? products : [
-        { id: 1, name: 'Wireless Mouse', sku: 'WM-001', stock_quantity: 3, min_stock_level: 10 },
-        { id: 2, name: 'USB Keyboard', sku: 'UK-002', stock_quantity: 5, min_stock_level: 15 },
-        { id: 3, name: 'Monitor Stand', sku: 'MS-003', stock_quantity: 2, min_stock_level: 5 }
-    ];
+    // Real data only: never show invented rows on a live dashboard.
+    const lowStockProducts = products || [];
 
     // Normalize data - backend may return different field names
     const normalizedProducts = lowStockProducts.map(p => ({
@@ -44,7 +40,7 @@ const LowStockAlert = ({ products }) => {
                 </h3>
                 <Link
                     to="/inventory"
-                    className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                    className="text-sm text-primary-600 dark:text-primary-400 hover:underline"
                 >
                     Manage Inventory
                 </Link>
