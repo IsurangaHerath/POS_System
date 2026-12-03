@@ -155,7 +155,7 @@ const SalesPage = () => {
             <div className="card overflow-hidden">
                 {isLoading ? (
                     <div className="flex items-center justify-center h-64">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                     </div>
                 ) : sales.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-64 text-gray-500">
@@ -187,7 +187,7 @@ const SalesPage = () => {
                                 {sales.map((sale) => (
                                     <tr key={sale.id}>
                                         <td>
-                                            <span className="font-medium text-blue-600 dark:text-blue-400">
+                                            <span className="font-medium text-primary-600 dark:text-primary-400">
                                                 {sale.invoice_number}
                                             </span>
                                         </td>
@@ -229,7 +229,7 @@ const SalesPage = () => {
                                             <div className="flex items-center justify-end gap-3">
                                                 <Link
                                                     to={`/sales/${sale.id}`}
-                                                    className="text-blue-600 dark:text-blue-400 hover:underline"
+                                                    className="text-primary-600 dark:text-primary-400 hover:underline"
                                                 >
                                                     View Bill
                                                 </Link>

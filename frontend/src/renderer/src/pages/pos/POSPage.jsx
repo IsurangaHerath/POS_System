@@ -475,7 +475,7 @@ const POSPage = () => {
                 </div>
                 <button
                     onClick={() => setShowCustomerPicker(true)}
-                    className="w-full flex items-center gap-3 px-3 min-h-[44px] rounded-lg border border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-500 hover:bg-blue-50/50 dark:hover:bg-blue-900/10 text-left"
+                    className="w-full flex items-center gap-3 px-3 min-h-[44px] rounded-lg border border-dashed border-gray-300 dark:border-gray-600 hover:border-primary-500 hover:bg-primary-50/50 dark:hover:bg-primary-900/10 text-left"
                 >
                     <Icon d={ICONS.user} className="w-5 h-5 text-gray-400 shrink-0" />
                     <span className="flex-1 min-w-0">
@@ -570,7 +570,7 @@ const POSPage = () => {
                                 key={type}
                                 onClick={() => setDiscount((prev) => ({ ...prev, type }))}
                                 className={`px-3 min-h-[40px] text-sm font-medium ${discount.type === type
-                                    ? 'bg-blue-600 text-white'
+                                    ? 'bg-primary-600 text-white'
                                     : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-300'}`}
                             >
                                 {label}
@@ -650,8 +650,8 @@ const POSPage = () => {
                                     aria-selected={active}
                                     onClick={() => setSelectedCategory(category.id)}
                                     className={`shrink-0 px-4 min-h-[40px] rounded-full text-sm font-medium border transition-colors ${active
-                                        ? 'bg-blue-600 border-blue-600 text-white'
-                                        : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-blue-500'}`}
+                                        ? 'bg-primary-600 border-primary-600 text-white'
+                                        : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:border-primary-500'}`}
                                 >
                                     {category.name}
                                 </button>
@@ -663,7 +663,7 @@ const POSPage = () => {
                 <div className="flex-1 overflow-y-auto pb-20 lg:pb-0">
                     {isLoading ? (
                         <div className="flex items-center justify-center h-full">
-                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" role="status" aria-label="Loading" />
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600" role="status" aria-label="Loading" />
                         </div>
                     ) : filteredProducts.length === 0 ? (
                         <div className="flex flex-col items-center justify-center h-full text-gray-500">
@@ -685,10 +685,10 @@ const POSPage = () => {
                                         aria-label={`${product.name}, ${formatPrice(product.price)}${outOfStock ? ', out of stock' : ''}`}
                                         className={`card p-3 text-left relative transition-all ${outOfStock
                                             ? 'opacity-50 cursor-not-allowed grayscale'
-                                            : 'hover:ring-2 hover:ring-blue-500 active:scale-[0.98]'} ${inCart ? 'ring-2 ring-blue-500' : ''}`}
+                                            : 'hover:ring-2 hover:ring-primary-500 active:scale-[0.98]'} ${inCart ? 'ring-2 ring-primary-500' : ''}`}
                                     >
                                         {inCart && (
-                                            <span className="absolute top-2 right-2 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-blue-600 text-white text-xs font-bold flex items-center justify-center">
+                                            <span className="absolute top-2 right-2 z-10 min-w-[24px] h-6 px-1.5 rounded-full bg-primary-600 text-white text-xs font-bold flex items-center justify-center">
                                                 {inCart.quantity}
                                             </span>
                                         )}
@@ -702,7 +702,7 @@ const POSPage = () => {
                                         <h3 className="font-medium text-gray-900 dark:text-white text-sm leading-tight line-clamp-2 min-h-[2.5rem]">
                                             {product.name}
                                         </h3>
-                                        <p className="text-lg font-bold text-blue-600 dark:text-blue-400 mt-1 tabular-nums">
+                                        <p className="text-lg font-bold text-primary-600 dark:text-primary-400 mt-1 tabular-nums">
                                             {formatPrice(product.price)}
                                         </p>
                                         <p className={`text-xs font-medium ${outOfStock
@@ -786,7 +786,7 @@ const POSPage = () => {
                                 aria-checked={paymentMethod === opt.id}
                                 onClick={() => setPaymentMethod(opt.id)}
                                 className={`min-h-[52px] rounded-lg border-2 text-sm font-semibold transition-colors ${paymentMethod === opt.id
-                                    ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                                    ? 'border-primary-600 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300'
                                     : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-gray-400'}`}
                             >
                                 {opt.label}
@@ -904,7 +904,7 @@ const POSPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setSplitRows((rows) => [...rows, { method: 'cash', amount: '' }])}
-                                    className="text-sm font-medium text-blue-600 hover:text-blue-700 min-h-[40px]"
+                                    className="text-sm font-medium text-primary-600 hover:text-primary-700 min-h-[40px]"
                                 >
                                     + Add payment
                                 </button>
@@ -1018,7 +1018,7 @@ const POSPage = () => {
                             <li key={c.id}>
                                 <button
                                     onClick={() => { setSelectedCustomer(c); setShowCustomerPicker(false); setCustomerSearch(''); if (!showPaymentModal) focusSearch(); }}
-                                    className={`w-full flex items-center justify-between gap-3 text-left px-3 py-2 min-h-[48px] hover:bg-gray-50 dark:hover:bg-gray-700/50 ${selectedCustomer?.id === c.id ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+                                    className={`w-full flex items-center justify-between gap-3 text-left px-3 py-2 min-h-[48px] hover:bg-gray-50 dark:hover:bg-gray-700/50 ${selectedCustomer?.id === c.id ? 'bg-primary-50 dark:bg-primary-900/20' : ''}`}
                                 >
                                     <span className="min-w-0">
                                         <span className="block font-medium text-gray-900 dark:text-white truncate">{c.name}</span>

@@ -199,7 +199,7 @@ const PurchaseOrdersPage = () => {
             <div className="card overflow-hidden">
                 {isLoading ? (
                     <div className="flex items-center justify-center h-64">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                     </div>
                 ) : orders.length === 0 ? (
                     <div className="p-12 text-center">
@@ -348,7 +348,7 @@ const PurchaseOrdersPage = () => {
                         </div>
                         <button
                             onClick={addOrderItem}
-                            className="mt-2 text-sm text-blue-600 dark:text-blue-400 hover:underline"
+                            className="mt-2 text-sm text-primary-600 dark:text-primary-400 hover:underline"
                         >
                             + Add Item
                         </button>

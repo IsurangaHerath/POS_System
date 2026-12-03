@@ -348,7 +348,7 @@ const ReportsPage = () => {
                         onClick={() => setSelectedReportType(REPORT_TYPES.DAILY)}
                         className={`px-4 py-2 font-medium border-b-2 transition-colors ${
                             selectedReportType === REPORT_TYPES.DAILY
-                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                ? 'border-primary-500 text-primary-600 dark:text-primary-400'
                                 : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                         }`}
                     >
@@ -358,7 +358,7 @@ const ReportsPage = () => {
                         onClick={() => setSelectedReportType(REPORT_TYPES.MONTHLY)}
                         className={`px-4 py-2 font-medium border-b-2 transition-colors ${
                             selectedReportType === REPORT_TYPES.MONTHLY
-                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                ? 'border-primary-500 text-primary-600 dark:text-primary-400'
                                 : 'border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
                         }`}
                     >
@@ -386,7 +386,7 @@ const ReportsPage = () => {
             <div className="card">
                 {isLoading ? (
                     <div className="flex items-center justify-center h-64">
-                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
                     </div>
                 ) : !report ? (
                     <div className="p-12 text-center">
@@ -424,9 +424,9 @@ const ReportsPage = () => {
 
                         {report.summary && (
                             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-                                <div className="p-4 bg-blue-50 dark:bg-blue-900 rounded-lg">
+                                <div className="p-4 bg-primary-50 dark:bg-primary-900 rounded-lg">
                                     <p className="text-sm text-gray-500 dark:text-gray-400">Total Sales</p>
-                                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                                    <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">
                                         {report.summary.total_transactions || report.summary.total_count || 0}
                                     </p>
                                 </div>
@@ -485,7 +485,7 @@ const ReportsPage = () => {
                                     {(report.individual_sales && report.individual_sales.length > 0) ? (
                                         report.individual_sales.map((row, index) => (
                                             <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-blue-600 dark:text-blue-400">
+                                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600 dark:text-primary-400">
                                                     {row.invoice_number}
                                                 </td>
                                                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">

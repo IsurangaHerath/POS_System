@@ -71,7 +71,7 @@ const Pagination = ({ currentPage, totalPages, onPageChange }) => {
                             <button
                                 onClick={() => onPageChange(page)}
                                 className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${currentPage === page
-                                        ? 'bg-blue-600 text-white'
+                                        ? 'bg-primary-600 text-white'
                                         : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                                     }`}
                             >

@@ -6,116 +6,64 @@
 
 import React, { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import Logo from '../components/common/Logo';
+import { useI18n } from '../context/I18nContext';
+import {
+    LayoutDashboard, ScanBarcode, ReceiptText, Package, Warehouse, ChartColumn, UserCog, Settings,
+    Menu, X, Sun, Moon, UserRound, ChevronDown, LogOut, Users, Undo2, Wallet, Tags, Truck,
+    ClipboardList, HandCoins, Languages
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 // Icons
-const navIcon = (d) => {
-    const NavIcon = () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-        </svg>
-    );
-    return NavIcon;
-};
-
-const NavIcons = {
-    Customers: navIcon('M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'),
-    Returns: navIcon('M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6'),
-    Cash: navIcon('M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'),
-    Categories: navIcon('M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'),
-    Suppliers: navIcon('M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0'),
-    PurchaseOrders: navIcon('M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'),
-    Expenses: navIcon('M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z')
+// One icon set (lucide-react), sized for the sidebar/header.
+const icon = (Component) => {
+    const Sized = (props) => <Component className="w-5 h-5" strokeWidth={2} aria-hidden="true" {...props} />;
+    Sized.displayName = `Icon(${Component.displayName || Component.name || 'lucide'})`;
+    return Sized;
 };
 
 const Icons = {
-    Dashboard: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-    ),
-    Products: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-        </svg>
-    ),
-    POS: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-        </svg>
-    ),
-    Sales: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-        </svg>
-    ),
-    Inventory: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-        </svg>
-    ),
-    Reports: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-    ),
-    Users: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-    ),
-    Settings: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-    ),
-    Sun: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
-        </svg>
-    ),
-    Moon: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-        </svg>
-    ),
-    Logout: () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-        </svg>
-    ),
-    Menu: () => (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-    ),
-    Close: () => (
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-        </svg>
-    ),
-    User: () => (
-        <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-        </svg>
-    ),
-    ChevronDown: () => (
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
-    )
+    Dashboard: icon(LayoutDashboard),
+    POS: icon(ScanBarcode),
+    Sales: icon(ReceiptText),
+    Products: icon(Package),
+    Inventory: icon(Warehouse),
+    Reports: icon(ChartColumn),
+    Users: icon(UserCog),
+    Settings: icon(Settings),
+    Menu: icon(Menu),
+    Close: icon(X),
+    Sun: icon(Sun),
+    Moon: icon(Moon),
+    User: icon(UserRound),
+    ChevronDown: icon(ChevronDown),
+    Logout: icon(LogOut)
 };
+
+const NavIcons = {
+    Customers: icon(Users),
+    Returns: icon(Undo2),
+    Cash: icon(Wallet),
+    Categories: icon(Tags),
+    Suppliers: icon(Truck),
+    PurchaseOrders: icon(ClipboardList),
+    Expenses: icon(HandCoins)
+};
+
+const LANGUAGE_NAMES = { en: 'English', si: 'සිංහල', ta: 'தமிழ்' };
 
 const MainLayout = () => {
     const { user, logout, isAdmin, hasPermission } = useAuth();
     const { isDark, toggleTheme } = useTheme();
+    const { t, locale, setLocale, locales } = useI18n();
     const { success } = useToast();
     const navigate = useNavigate();
 
-    const [sidebarOpen, setSidebarOpen] = useState(true);
+    // Open by default on desktop; collapsed on tablets and phones so it never covers the POS.
+    const [sidebarOpen, setSidebarOpen] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
 
     // Navigation, grouped by task. `permission` hides links the role can't use
@@ -124,41 +72,45 @@ const MainLayout = () => {
         {
             title: null,
             items: [
-                { path: '/dashboard', label: 'Dashboard', icon: Icons.Dashboard },
-                { path: '/pos', label: 'POS', icon: Icons.POS }
+                { path: '/dashboard', tKey: 'nav.dashboard', label: 'Dashboard', icon: Icons.Dashboard },
+                { path: '/pos', tKey: 'nav.pos', label: 'POS', icon: Icons.POS }
             ]
         },
         {
             title: 'Sales',
+            tKey: 'nav.section.sales',
             items: [
-                { path: '/sales', label: 'Sales', icon: Icons.Sales, permission: 'view_sales' },
-                { path: '/returns', label: 'Returns', icon: NavIcons.Returns, permission: 'view_returns', altPermission: 'create_returns' },
-                { path: '/customers', label: 'Customers', icon: NavIcons.Customers, permission: 'view_customers' },
-                { path: '/cash-register', label: 'Cash Register', icon: NavIcons.Cash, permission: 'view_cash_register', altPermission: 'open_cash_register' }
+                { path: '/sales', tKey: 'nav.sales', label: 'Sales', icon: Icons.Sales, permission: 'view_sales' },
+                { path: '/returns', tKey: 'nav.returns', label: 'Returns', icon: NavIcons.Returns, permission: 'view_returns', altPermission: 'create_returns' },
+                { path: '/customers', tKey: 'nav.customers', label: 'Customers', icon: NavIcons.Customers, permission: 'view_customers' },
+                { path: '/cash-register', tKey: 'nav.cashRegister', label: 'Cash Register', icon: NavIcons.Cash, permission: 'view_cash_register', altPermission: 'open_cash_register' }
             ]
         },
         {
             title: 'Stock',
+            tKey: 'nav.section.stock',
             items: [
-                { path: '/products', label: 'Products', icon: Icons.Products },
-                { path: '/categories', label: 'Categories', icon: NavIcons.Categories, permission: 'view_categories' },
-                { path: '/inventory', label: 'Inventory', icon: Icons.Inventory, permission: 'view_inventory' },
-                { path: '/suppliers', label: 'Suppliers', icon: NavIcons.Suppliers, permission: 'view_suppliers' },
-                { path: '/purchase-orders', label: 'Purchase Orders', icon: NavIcons.PurchaseOrders, permission: 'view_purchase_orders' }
+                { path: '/products', tKey: 'nav.products', label: 'Products', icon: Icons.Products },
+                { path: '/categories', tKey: 'nav.categories', label: 'Categories', icon: NavIcons.Categories, permission: 'view_categories' },
+                { path: '/inventory', tKey: 'nav.inventory', label: 'Inventory', icon: Icons.Inventory, permission: 'view_inventory' },
+                { path: '/suppliers', tKey: 'nav.suppliers', label: 'Suppliers', icon: NavIcons.Suppliers, permission: 'view_suppliers' },
+                { path: '/purchase-orders', tKey: 'nav.purchaseOrders', label: 'Purchase Orders', icon: NavIcons.PurchaseOrders, permission: 'view_purchase_orders' }
             ]
         },
         {
             title: 'Finance',
+            tKey: 'nav.section.finance',
             items: [
-                { path: '/expenses', label: 'Expenses', icon: NavIcons.Expenses, permission: 'view_expenses' },
-                { path: '/reports', label: 'Reports', icon: Icons.Reports, permission: 'view_reports' }
+                { path: '/expenses', tKey: 'nav.expenses', label: 'Expenses', icon: NavIcons.Expenses, permission: 'view_expenses' },
+                { path: '/reports', tKey: 'nav.reports', label: 'Reports', icon: Icons.Reports, permission: 'view_reports' }
             ]
         },
         {
             title: 'Administration',
+            tKey: 'nav.section.admin',
             adminOnly: true,
             items: [
-                { path: '/users', label: 'Users', icon: Icons.Users }
+                { path: '/users', tKey: 'nav.users', label: 'Users', icon: Icons.Users }
             ]
         }
     ];
@@ -184,7 +136,7 @@ const MainLayout = () => {
             case 'admin':
                 return 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400';
             case 'manager':
-                return 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400';
+                return 'bg-primary-100 text-primary-800 dark:bg-primary-900/30 dark:text-primary-400';
             case 'cashier':
                 return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400';
             default:
@@ -202,14 +154,10 @@ const MainLayout = () => {
             >
                 {/* Logo */}
                 <div className="h-16 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-                            <span className="text-white font-bold text-lg">P</span>
-                        </div>
-                        <span className="text-xl font-bold text-gray-900 dark:text-white">POS</span>
-                    </div>
+                    <Logo size={32} />
                     <button
                         onClick={() => setSidebarOpen(false)}
+                        aria-label={t('a11y.closeMenu')}
                         className="lg:hidden p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
                     >
                         <Icons.Close />
@@ -222,7 +170,7 @@ const MainLayout = () => {
                         <div key={section.title || idx} className={idx > 0 ? 'mt-4' : ''}>
                             {section.title && (
                                 <p className="px-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                                    {section.title}
+                                    {t(section.tKey)}
                                 </p>
                             )}
                             <div className="space-y-0.5">
@@ -232,13 +180,13 @@ const MainLayout = () => {
                                         to={item.path}
                                         className={({ isActive }) =>
                                             `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive
-                                                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                                                ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                                                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                                             }`
                                         }
                                     >
                                         <item.icon />
-                                        <span className="font-medium">{item.label}</span>
+                                        <span className="font-medium">{t(item.tKey)}</span>
                                     </NavLink>
                                 ))}
                             </div>
@@ -252,13 +200,13 @@ const MainLayout = () => {
                         to="/settings"
                         className={({ isActive }) =>
                             `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
-                                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                                ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400'
                                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
                             }`
                         }
                     >
                         <Icons.Settings />
-                        <span className="font-medium">Settings</span>
+                        <span className="font-medium">{t('nav.settings')}</span>
                     </NavLink>
                 </div>
             </aside>
@@ -274,6 +222,8 @@ const MainLayout = () => {
                     <div className="flex items-center gap-4">
                         <button
                             onClick={() => setSidebarOpen(!sidebarOpen)}
+                            aria-label={t('a11y.toggleMenu')}
+                            aria-expanded={sidebarOpen}
                             className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
                         >
                             <Icons.Menu />
@@ -282,11 +232,27 @@ const MainLayout = () => {
 
                     {/* Right side */}
                     <div className="flex items-center gap-3">
+                        {/* Language */}
+                        <label className="relative flex items-center text-gray-600 dark:text-gray-300">
+                            <span className="sr-only">{t('a11y.language')}</span>
+                            <Languages className="w-4 h-4 absolute left-2.5 pointer-events-none" aria-hidden="true" />
+                            <select
+                                value={locale}
+                                onChange={(e) => setLocale(e.target.value)}
+                                className="pl-8 pr-7 py-1.5 text-sm rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                            >
+                                {locales.map((code) => (
+                                    <option key={code} value={code} lang={code}>{LANGUAGE_NAMES[code] || code}</option>
+                                ))}
+                            </select>
+                        </label>
+
                         {/* Theme toggle */}
                         <button
                             onClick={toggleTheme}
                             className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300"
-                            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+                            aria-label={isDark ? t('a11y.lightMode') : t('a11y.darkMode')}
+                            title={isDark ? t('a11y.lightMode') : t('a11y.darkMode')}
                         >
                             {isDark ? <Icons.Sun /> : <Icons.Moon />}
                         </button>
@@ -295,6 +261,9 @@ const MainLayout = () => {
                         <div className="relative">
                             <button
                                 onClick={() => setUserMenuOpen(!userMenuOpen)}
+                                aria-haspopup="menu"
+                                aria-expanded={userMenuOpen}
+                                aria-label={t('a11y.userMenu')}
                                 className="flex items-center gap-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
                             >
                                 <div className="w-8 h-8 bg-gray-200 dark:bg-gray-600 rounded-full flex items-center justify-center text-gray-600 dark:text-gray-300">
@@ -324,14 +293,14 @@ const MainLayout = () => {
                                             onClick={() => setUserMenuOpen(false)}
                                             className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                         >
-                                            Profile
+                                            {t('nav.profile')}
                                         </NavLink>
                                         <NavLink
                                             to="/settings"
                                             onClick={() => setUserMenuOpen(false)}
                                             className="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
                                         >
-                                            Settings
+                                            {t('nav.settings')}
                                         </NavLink>
                                         <hr className="my-1 border-gray-200 dark:border-gray-700" />
                                         <button
@@ -339,7 +308,7 @@ const MainLayout = () => {
                                             className="w-full text-left px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2"
                                         >
                                             <Icons.Logout />
-                                            Logout
+                                            {t('nav.logout')}
                                         </button>
                                     </div>
                                 </>
