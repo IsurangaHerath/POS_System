@@ -1,0 +1,552 @@
+# ═════════════════════════════════════════════════════════════════════════════
+#  POS System — CI/CD pipeline
+#
+#   SOURCE ─► BUILD ─► TEST ─► SECURITY ─► [CI passed] ─► DEPLOY ─► MONITOR
+#
+#   Pull request   : Source · Build · Test · Security          (merge gate)
+#   Push to main   : all of the above, then
+#                    staging deploy → smoke test → production deploy → smoke test
+#                    → release tag; automatic production rollback on failure
+#   Every 15 min   : Monitor — health/smoke checks of staging and production,
+#                    reported in the run summary only (never fails, never emails)
+#   Weekly         : full Source · Build · Test · Security run (new CVEs, CodeQL)
+#
+#  Deploys use the Render API to ship the exact tested commit SHA and wait for it
+#  to go live. Stages switch on when their configuration exists (see the
+#  "Configuration" table in each run's Source summary and docs/DEPLOYMENT.md):
+#    secret   RENDER_API_KEY
+#    vars     PRODUCTION_BACKEND_SERVICE_ID, PRODUCTION_FRONTEND_SERVICE_ID,
+#             PRODUCTION_API_URL, PRODUCTION_WEB_URL
+#             STAGING_*  (same four; when missing, production deploys directly
+#                         after CI — still smoke-tested with rollback)
+#    secrets  SMOKE_USERNAME, SMOKE_PASSWORD   (optional: authenticated smoke)
+#
+#  Branch protection: require the "CI passed" check on main.
+# ═════════════════════════════════════════════════════════════════════════════
+name: Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '*/15 * * * *'   # monitor
+    - cron: '23 3 * * 1'     # weekly full CI + CodeQL
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        options: [deploy, ci-only, monitor]
+        default: deploy
+      rollback_drill:
+        description: 'Drill: make the production smoke test fail on purpose to exercise automatic rollback'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # PRs: newest run wins. main: deploys queue (never cancelled mid-deploy).
+  group: pipeline-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *' || inputs.mode == 'monitor') && 'monitor' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: '1'
+
+jobs:
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  SOURCE — decide what this run does
+  # ═══════════════════════════════════════════════════════════════════════════
+  source:
+    name: Source
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_ci: ${{ steps.plan.outputs.run_ci }}
+      deploy: ${{ steps.plan.outputs.deploy }}
+      monitor: ${{ steps.plan.outputs.monitor }}
+      staging_ready: ${{ steps.plan.outputs.staging_ready }}
+      production_ready: ${{ steps.plan.outputs.production_ready }}
+      short_sha: ${{ steps.plan.outputs.short_sha }}
+    steps:
+      - name: Plan run
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          CRON: ${{ github.event.schedule }}
+          MODE: ${{ inputs.mode }}
+          HAS_KEY: ${{ secrets.RENDER_API_KEY != '' }}
+          HAS_SMOKE_LOGIN: ${{ secrets.SMOKE_USERNAME != '' && secrets.SMOKE_PASSWORD != '' }}
+          STG: ${{ vars.STAGING_BACKEND_SERVICE_ID != '' && vars.STAGING_FRONTEND_SERVICE_ID != '' && vars.STAGING_API_URL != '' && vars.STAGING_WEB_URL != '' }}
+          PRD: ${{ vars.PRODUCTION_BACKEND_SERVICE_ID != '' && vars.PRODUCTION_FRONTEND_SERVICE_ID != '' && vars.PRODUCTION_API_URL != '' && vars.PRODUCTION_WEB_URL != '' }}
+          SHA: ${{ github.sha }}
+          ACTOR: ${{ github.actor }}
+          TITLE: ${{ github.event.pull_request.title || github.event.head_commit.message }}
+        run: |
+          monitor=false; run_ci=true; deploy=false
+          if [ "$EVENT" = schedule ] && [ "$CRON" = '*/15 * * * *' ]; then monitor=true; run_ci=false; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ "$MODE" = monitor ]; then monitor=true; run_ci=false; fi
+          if [ "$REF" = refs/heads/main ] && { [ "$EVENT" = push ] || { [ "$EVENT" = workflow_dispatch ] && [ "$MODE" = deploy ]; }; }; then deploy=true; fi
+          staging_ready=false; production_ready=false
+          [ "$HAS_KEY" = true ] && [ "$STG" = true ] && staging_ready=true
+          [ "$HAS_KEY" = true ] && [ "$PRD" = true ] && production_ready=true
+          {
+            echo "run_ci=$run_ci"; echo "deploy=$deploy"; echo "monitor=$monitor"
+            echo "staging_ready=$staging_ready"; echo "production_ready=$production_ready"
+            echo "short_sha=${SHA:0:7}"
+          } >> "$GITHUB_OUTPUT"
+          yn() { [ "$1" = true ] && echo "✅ yes" || echo "— no"; }
+          {
+            echo "## Source"
+            echo "| | |"; echo "|---|---|"
+            echo "| Event | \`$EVENT\`${CRON:+ (\`$CRON\`)} |"
+            echo "| Ref | \`$REF\` |"
+            echo "| Commit | \`${SHA:0:7}\` by @$ACTOR |"
+            echo "| Title | $(echo "$TITLE" | head -n1 | cut -c1-100) |"
+            echo ""
+            echo "| Stage | Runs |"; echo "|---|---|"
+            echo "| Build · Test · Security | $(yn "$run_ci") |"
+            echo "| Deploy staging | $(yn "$([ "$deploy" = true ] && [ "$staging_ready" = true ] && echo true)") |"
+            echo "| Deploy production | $(yn "$([ "$deploy" = true ] && [ "$production_ready" = true ] && echo true)") |"
+            echo "| Monitor | $(yn "$monitor") |"
+            echo ""
+            echo "<details><summary>Configuration</summary>"
+            echo ""
+            echo "| Item | Set |"; echo "|---|---|"
+            echo "| RENDER_API_KEY secret | $(yn "$HAS_KEY") |"
+            echo "| STAGING_* variables | $(yn "$STG") |"
+            echo "| PRODUCTION_* variables | $(yn "$PRD") |"
+            echo "| SMOKE_USERNAME/PASSWORD (optional) | $(yn "$HAS_SMOKE_LOGIN") |"
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$deploy" = true ] && [ "$production_ready" != true ]; then
+            echo "::warning title=Deploy not configured::Production deploy is skipped: set RENDER_API_KEY and the PRODUCTION_* variables (docs/DEPLOYMENT.md)."
+          fi
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  BUILD
+  # ═══════════════════════════════════════════════════════════════════════════
+  build-frontend:
+    name: Build (frontend)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Vite production build
+        run: npm run build
+        env:
+          # Placeholder: Render builds each environment with its own VITE_API_URL.
+          VITE_API_URL: https://api.example.invalid/api
+      - name: Bundle size
+        run: |
+          {
+            echo "### Frontend bundle"
+            echo '```'
+            du -sh dist
+            find dist/assets -type f -printf '%s\t%f\n' | sort -rn | head -5 | awk '{printf "%7.1f kB  %s\n", $1/1024, $2}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ github.sha }}
+          path: frontend/dist
+          retention-days: 7
+
+  build-backend:
+    name: Build (backend image)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker build
+        run: docker build --pull -t pos-backend:${{ github.sha }} backend
+      - name: Image starts and loads the app
+        run: docker run --rm --entrypoint node pos-backend:${{ github.sha }} -e "require('./src/app'); console.log('app module OK'); process.exit(0)"
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  TEST
+  # ═══════════════════════════════════════════════════════════════════════════
+  lint:
+    name: Lint (${{ matrix.app }})
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+
+  test-backend:
+    name: Test (backend)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-root-password"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: '3306'
+      DB_USER: root
+      DB_PASSWORD: ci-root-password
+      DB_NAME: pos_test
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Integration tests (real MySQL) with coverage
+        run: npm run test:ci
+      - name: Coverage summary
+        if: always()
+        run: node ../scripts/ci/coverage-summary.mjs coverage/coverage-summary.json "Backend coverage"
+
+  test-frontend:
+    name: Test (frontend)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  SECURITY
+  # ═══════════════════════════════════════════════════════════════════════════
+  audit:
+    name: Security (npm audit ${{ matrix.app }})
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Fail on high/critical vulnerabilities in production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  secret-scan:
+    name: Security (secret scan)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: Security (CodeQL)
+    needs: source
+    if: needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+          config: |
+            paths-ignore:
+              - '**/node_modules'
+              - '**/dist'
+              - '**/coverage'
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  GATE — the single required check for branch protection
+  # ═══════════════════════════════════════════════════════════════════════════
+  ci-passed:
+    name: CI passed
+    needs: [source, build-frontend, build-backend, lint, test-backend, test-frontend, audit, secret-scan, codeql]
+    if: always() && needs.source.outputs.run_ci == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: All build, test and security jobs succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: node scripts/ci/needs-gate.mjs "Build · Test · Security"
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  DEPLOY — staging
+  # ═══════════════════════════════════════════════════════════════════════════
+  deploy-staging:
+    name: Deploy (staging)
+    needs: [source, ci-passed]
+    if: always() && needs.ci-passed.result == 'success' && needs.source.outputs.deploy == 'true' && needs.source.outputs.staging_ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_WEB_URL }}
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - run: |
+          { echo "### Deploy: staging"; echo "| Service | Commit | Deploy | Status | Time |"; echo "|---|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Backend (runs migrations on the staging database)
+        run: node scripts/ci/render-deploy.mjs deploy --service "${{ vars.STAGING_BACKEND_SERVICE_ID }}" --commit "${{ github.sha }}" --label backend
+      - name: Frontend
+        run: node scripts/ci/render-deploy.mjs deploy --service "${{ vars.STAGING_FRONTEND_SERVICE_ID }}" --commit "${{ github.sha }}" --label frontend
+
+  smoke-staging:
+    name: Smoke test (staging)
+    needs: [deploy-staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Verify staging runs this commit and works
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: node scripts/ci/smoke-test.mjs --name staging --api "${{ vars.STAGING_API_URL }}" --web "${{ vars.STAGING_WEB_URL }}" --expect-version "${{ github.sha }}"
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  DEPLOY — production (only after staging passed, or directly after CI if
+  #  no staging is configured)
+  # ═══════════════════════════════════════════════════════════════════════════
+  deploy-production:
+    name: Deploy (production)
+    needs: [source, ci-passed, deploy-staging, smoke-staging]
+    if: >-
+      always()
+      && needs.ci-passed.result == 'success'
+      && needs.source.outputs.deploy == 'true'
+      && needs.source.outputs.production_ready == 'true'
+      && (needs.smoke-staging.result == 'success'
+          || (needs.source.outputs.staging_ready != 'true' && needs.deploy-staging.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    outputs:
+      backend_previous: ${{ steps.backend.outputs.backend_previous_deploy_id }}
+      backend_status: ${{ steps.backend.outputs.backend_status }}
+      frontend_previous: ${{ steps.frontend.outputs.frontend_previous_deploy_id }}
+      frontend_status: ${{ steps.frontend.outputs.frontend_status }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - run: |
+          { echo "### Deploy: production"; echo "| Service | Commit | Deploy | Status | Time |"; echo "|---|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Backend (runs migrations on the production database)
+        id: backend
+        run: node scripts/ci/render-deploy.mjs deploy --service "${{ vars.PRODUCTION_BACKEND_SERVICE_ID }}" --commit "${{ github.sha }}" --label backend
+      - name: Frontend
+        id: frontend
+        run: node scripts/ci/render-deploy.mjs deploy --service "${{ vars.PRODUCTION_FRONTEND_SERVICE_ID }}" --commit "${{ github.sha }}" --label frontend
+
+  smoke-production:
+    name: Smoke test (production)
+    needs: [deploy-production]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Verify production runs this commit and works
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          # The drill expects a version that can't exist, forcing a failure + rollback.
+          EXPECT: ${{ inputs.rollback_drill && 'rollback-drill-expected-failure' || github.sha }}
+        run: node scripts/ci/smoke-test.mjs --name production --api "${{ vars.PRODUCTION_API_URL }}" --web "${{ vars.PRODUCTION_WEB_URL }}" --expect-version "$EXPECT" --retries ${{ inputs.rollback_drill && '0' || '6' }}
+
+  rollback-production:
+    name: Rollback (production)
+    needs: [deploy-production, smoke-production]
+    # Smoke test failed, or one service went live and the other failed to deploy.
+    if: >-
+      always()
+      && (needs.smoke-production.result == 'failure'
+          || (needs.deploy-production.result == 'failure'
+              && (needs.deploy-production.outputs.backend_status == 'live' || needs.deploy-production.outputs.frontend_status == 'live')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - run: |
+          { echo "### ⏪ Automatic rollback: production"; echo "| Service | Target | Deploy | Status | Time |"; echo "|---|---|---|---|---|"; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Roll back backend
+        if: needs.deploy-production.outputs.backend_status == 'live' && needs.deploy-production.outputs.backend_previous != ''
+        run: node scripts/ci/render-deploy.mjs rollback --service "${{ vars.PRODUCTION_BACKEND_SERVICE_ID }}" --to "${{ needs.deploy-production.outputs.backend_previous }}" --label backend
+      - name: Roll back frontend
+        if: always() && needs.deploy-production.outputs.frontend_status == 'live' && needs.deploy-production.outputs.frontend_previous != ''
+        run: node scripts/ci/render-deploy.mjs rollback --service "${{ vars.PRODUCTION_FRONTEND_SERVICE_ID }}" --to "${{ needs.deploy-production.outputs.frontend_previous }}" --label frontend
+      - name: Verify production after rollback
+        if: always()
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: node scripts/ci/smoke-test.mjs --name "production (after rollback)" --api "${{ vars.PRODUCTION_API_URL }}" --web "${{ vars.PRODUCTION_WEB_URL }}"
+      - name: Fail the run — the new version was rolled back
+        run: |
+          echo "::error title=Rolled back::Production was rolled back to the previous deploy. See the smoke test results above."
+          exit 1
+
+  release:
+    name: Release tag
+    needs: [smoke-production]
+    if: needs.smoke-production.result == 'success' && !inputs.rollback_drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and publish release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+        run: |
+          tag="prod-$(date -u +%Y.%m.%d-%H%M)-${SHA:0:7}"
+          prev=$(git tag --list 'prod-*' --sort=-creatordate | head -n1)
+          range=${prev:+$prev..}$SHA
+          notes=$(git log --no-merges --pretty='- %s (%h)' "$range" | head -n 100)
+          gh release create "$tag" --target "$SHA" --title "Production $tag" \
+            --notes "$(printf 'Deployed to production after passing CI, staging and smoke tests.\n\n## Changes%s\n%s' "${prev:+ since $prev}" "${notes:-- (no new commits)}")"
+          echo "### 🏷️ Released \`$tag\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-summary:
+    name: Deploy summary
+    needs: [source, ci-passed, deploy-staging, smoke-staging, deploy-production, smoke-production, rollback-production, release]
+    if: always() && needs.source.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Pipeline result
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          SHORT_SHA: ${{ needs.source.outputs.short_sha }}
+          PROD_URL: ${{ vars.PRODUCTION_WEB_URL }}
+          STG_URL: ${{ vars.STAGING_WEB_URL }}
+        run: node scripts/ci/deploy-summary.mjs
+
+  # ═══════════════════════════════════════════════════════════════════════════
+  #  MONITOR — scheduled health checks; reports in the summary, never fails
+  # ═══════════════════════════════════════════════════════════════════════════
+  monitor:
+    name: Monitor
+    needs: source
+    if: needs.source.outputs.monitor == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - name: Production
+        if: vars.PRODUCTION_API_URL != '' && vars.PRODUCTION_WEB_URL != ''
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: node scripts/ci/smoke-test.mjs --name production --api "${{ vars.PRODUCTION_API_URL }}" --web "${{ vars.PRODUCTION_WEB_URL }}" --retries 2 --soft
+      - name: Staging
+        if: vars.STAGING_API_URL != '' && vars.STAGING_WEB_URL != ''
+        env:
+          SMOKE_USERNAME: ${{ secrets.SMOKE_USERNAME }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+        run: node scripts/ci/smoke-test.mjs --name staging --api "${{ vars.STAGING_API_URL }}" --web "${{ vars.STAGING_WEB_URL }}" --retries 2 --soft
+      - name: Nothing configured
+        if: vars.PRODUCTION_API_URL == '' && vars.STAGING_API_URL == ''
+        run: echo "### Monitor — no environments configured (set PRODUCTION_API_URL / PRODUCTION_WEB_URL)" >> "$GITHUB_STEP_SUMMARY"

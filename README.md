@@ -70,36 +70,19 @@ Once the application opens (usually at http://localhost:5173), you can register 
 
 ## CI/CD Pipeline
 
-This project uses **GitHub Actions** to automate testing and deployment. The pipeline is defined in `.github/workflows/ci-cd.yml`.
+[![Pipeline](https://github.com/IsurangaHerath/POS_System/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/IsurangaHerath/POS_System/actions/workflows/pipeline.yml)
 
+One GitHub Actions workflow, [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml), takes every change through these stages:
 
+```
+SOURCE ─► BUILD ─► TEST ─► SECURITY ─► [CI passed] ─► DEPLOY ─► MONITOR
+```
 
-### How It Works
+- **Pull requests:** lint, backend integration tests on MySQL, frontend tests, builds, `npm audit`, secret scan and CodeQL. Merging needs **CI passed**.
+- **Merge to `main`:** the same checks run again, then the exact commit is deployed to staging, smoke-tested, deployed to production and smoke-tested. Production rolls back automatically on failure, and a release tag is created when it succeeds.
+- **Every 15 minutes:** health checks of staging and production, reported in the run summary.
 
-This CI/CD pipeline is designed to ensure code quality before pushing it to production on Render.
-
-1. **Triggering the Pipeline (`on:`)**: 
-   - The workflow automatically runs every time you push code to the `main` branch or create a pull request targeting `main`.
-
-2. **The Build & Test Job (`build-and-test`)**:
-   - Runs on an Ubuntu virtual machine.
-   - Checks out the latest code from your repository.
-   - Sets up Node.js v20.
-   - **Installs dependencies** for the root, frontend, and backend folders.
-   - **Lints the backend**: Checks for code formatting or syntax issues if an ESLint configuration file exists.
-   - **Tests the backend**: Runs automated tests using `npm test` (passing silently if tests haven't been written yet).
-   - **Builds the application**: Compiles the frontend React/Vite application for production.
-   - *If any of these steps fail, the pipeline stops and prevents a broken deployment.*
-
-3. **The Deployment Job (`deploy-to-render`)**:
-   - Requires the `build-and-test` job to succeed before starting (`needs: build-and-test`).
-   - Ensures deployments only happen on direct pushes to `main` (pull requests are tested, but not deployed).
-   - Uses `curl` to securely ping **Render Deploy Hooks**, commanding Render to pull the latest code and deploy the backend API and frontend application.
-
-### Required GitHub Secrets
-To make the automated deployment work, you must configure the following secrets in your GitHub repository under `Settings > Secrets and variables > Actions`:
-- `RENDER_API_DEPLOY_HOOK`: The Deploy Hook URL from your Render Backend Web Service settings.
-- `RENDER_FRONTEND_DEPLOY_HOOK`: The Deploy Hook URL from your Render Frontend Static Site settings.
+Setup (Render API key, service IDs, staging, branch protection) is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Project Structure Overview
 
