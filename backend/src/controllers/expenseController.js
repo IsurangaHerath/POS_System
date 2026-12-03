@@ -6,7 +6,7 @@
 
 const Expense = require('../models/Expense');
 const CashRegister = require('../models/CashRegister');
-const { successResponse, createdResponse, paginatedResponse } = require('../utils/response');
+const { successResponse, createdResponse } = require('../utils/response');
 const { NotFoundError, ValidationError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 

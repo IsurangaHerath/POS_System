@@ -39,6 +39,7 @@ const cashRegisterRoutes = require('./routes/cashRegister.routes');
 const heldBillRoutes = require('./routes/heldBill.routes');
 const brandRoutes = require('./routes/brand.routes');
 const unitRoutes = require('./routes/unit.routes');
+const { getHealth } = require('./utils/health');
 
 // Initialize Express application
 const app = express();
@@ -237,12 +238,11 @@ app.set('validate', validateRequest);
 
 // Health check endpoint
 // NOTE: no environment/mode field - it tells attackers how you run.
-app.get('/api/health', (request, response) => {
-    response.json({
-        success: true,
-        message: 'Server is running',
-        timestamp: new Date().toISOString()
-    });
+// Reports DB connectivity, migration outcome and the deployed commit so the
+// pipeline's smoke tests and uptime monitor can verify a deploy. 503 if degraded.
+app.get('/api/health', async (request, response) => {
+    const { healthy, body } = await getHealth();
+    response.status(healthy ? 200 : 503).json(body);
 });
 
 // API documentation endpoint (hidden in production - no free reconnaissance)

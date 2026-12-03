@@ -65,21 +65,6 @@ const getDailySalesReport = async (req, res, next) => {
             endDate: reportDate
         });
 
-        // Get actual sale records for this day
-        const salesSql = `
-            SELECT 
-                DATE(sale_date) as date,
-                COUNT(*) as count,
-                SUM(total_amount) as revenue,
-                SUM(tax_amount) as tax,
-                SUM(discount_amount) as discount,
-                GROUP_CONCAT(id) as sale_ids
-            FROM sales
-            WHERE DATE(sale_date) = ? AND status = 'completed'
-            GROUP BY DATE(sale_date)
-        `;
-        const dailySalesResult = await db.getOne(salesSql, [reportDate]);
-
         // Get individual sale records for the table display
         const individualSalesSql = `
             SELECT 
@@ -198,8 +183,8 @@ const getMonthlySalesReport = async (req, res, next) => {
 
         // Get previous month summary for comparison
         let prevMonthSummary = null;
-        let prevYear = reportMonth === 1 ? reportYear - 1 : reportYear;
-        let prevMonth = reportMonth === 1 ? 12 : reportMonth - 1;
+        const prevYear = reportMonth === 1 ? reportYear - 1 : reportYear;
+        const prevMonth = reportMonth === 1 ? 12 : reportMonth - 1;
         
         logger.debug('[ReportController] Calling getMonthlySummary for previous month:', { prevYear, prevMonth });
         
@@ -389,12 +374,13 @@ const exportToCSV = async (req, res, next) => {
         let filename = 'report.csv';
 
         switch (type) {
-            case 'daily':
+            case 'daily': {
                 const dailyData = await Sale.getDailySummary(date || new Date().toISOString().slice(0, 10));
                 data = [dailyData];
                 filename = `daily-sales-${date}.csv`;
                 break;
-            case 'monthly':
+            }
+            case 'monthly': {
                 const monthlyData = await Sale.getMonthlySummary(
                     parseInt(year) || new Date().getFullYear(),
                     parseInt(month) || (new Date().getMonth() + 1)
@@ -402,10 +388,12 @@ const exportToCSV = async (req, res, next) => {
                 data = [monthlyData];
                 filename = `monthly-sales-${year}-${month}.csv`;
                 break;
-            case 'product':
+            }
+            case 'product': {
                 data = await Sale.getTopProducts({ limit: 50 });
                 filename = 'product-performance.csv';
                 break;
+            }
             default:
                 data = [];
         }
@@ -457,15 +445,17 @@ const exportToPDF = async (req, res, next) => {
         let reportData = {};
 
         switch (type) {
-            case 'daily':
+            case 'daily': {
                 reportData = await Sale.getDailySummary(date || new Date().toISOString().slice(0, 10));
                 break;
-            case 'monthly':
+            }
+            case 'monthly': {
                 reportData = await Sale.getMonthlySummary(
                     parseInt(year) || new Date().getFullYear(),
                     parseInt(month) || (new Date().getMonth() + 1)
                 );
                 break;
+            }
             default:
                 reportData = { message: 'Specify report type (daily, monthly)' };
         }

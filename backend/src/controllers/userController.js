@@ -6,7 +6,7 @@
 
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
-const { successResponse, createdResponse, paginatedResponse, notFoundResponse, errorResponse } = require('../utils/response');
+const { successResponse, createdResponse, paginatedResponse } = require('../utils/response');
 const { ValidationError, NotFoundError, ConflictError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
 

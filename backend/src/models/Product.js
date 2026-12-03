@@ -1,5 +1,4 @@
 const db = require('../config/database');
-const logger = require('../utils/logger');
 
 class Product {
     static async create(productData, tx = null) {

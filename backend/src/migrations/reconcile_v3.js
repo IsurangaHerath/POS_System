@@ -39,6 +39,8 @@ async function reconcile() {
     await ensureColumn(conn, 'customers', 'city', 'VARCHAR(100) NULL');
     await ensureColumn(conn, 'customers', 'date_of_birth', 'DATE NULL');
     await ensureColumn(conn, 'customers', 'nic', 'VARCHAR(20) NULL');
+    // Customer.create/update write `notes`; it was missing from the table.
+    await ensureColumn(conn, 'customers', 'notes', 'TEXT NULL');
     console.log('Done.');
     await conn.end();
 }

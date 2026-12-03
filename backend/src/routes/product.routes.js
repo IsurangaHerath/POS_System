@@ -5,7 +5,7 @@
  */
 
 const express = require('express');
-const { body, query, param } = require('express-validator');
+const { body } = require('express-validator');
 const router = express.Router();
 
 const productController = require('../controllers/productController');

@@ -6,7 +6,7 @@
  */
 
 const { forbiddenResponse, unauthorizedResponse } = require('../utils/response');
-const { ROLES, ROLE_HIERARCHY, ROLE_PERMISSIONS, PERMISSIONS } = require('../utils/constants');
+const { ROLES, ROLE_HIERARCHY, ROLE_PERMISSIONS } = require('../utils/constants');
 const logger = require('../utils/logger');
 
 /**

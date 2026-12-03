@@ -13,8 +13,7 @@ const Product = require('../models/Product');
 const { 
     successResponse, 
     createdResponse, 
-    paginatedResponse, 
-    notFoundResponse 
+    paginatedResponse
 } = require('../utils/response');
 const { NotFoundError, ConflictError } = require('../middleware/errorHandler');
 const logger = require('../utils/logger');
