@@ -50,7 +50,8 @@ const getSales = async (request, response, next) => {
             endDate,
             status,
             payment_method,
-            user_id
+            user_id,
+            invoice
         } = request.query;
 
         // Build query options
@@ -61,7 +62,8 @@ const getSales = async (request, response, next) => {
             endDate,
             status,
             payment_method,
-            user_id
+            user_id,
+            invoice
         };
 
         const { sales, pagination } = await Sale.findAll(queryOptions);

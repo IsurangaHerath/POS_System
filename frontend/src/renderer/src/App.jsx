@@ -28,6 +28,10 @@ import ReportsPage from './pages/reports/ReportsPage';
 import UsersPage from './pages/users/UsersPage';
 import SettingsPage from './pages/settings/SettingsPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import CustomersPage from './pages/customers/CustomersPage';
+import ReturnsPage from './pages/returns/ReturnsPage';
+import ExpensesPage from './pages/expenses/ExpensesPage';
+import CashRegisterPage from './pages/cash/CashRegisterPage';
 
 // Context providers
 import { CurrencyProvider } from './context/CurrencyContext';
@@ -128,6 +132,10 @@ function App() {
                     {/* Sales routes */}
                     <Route path="/sales" element={<SalesPage />} />
                     <Route path="/sales/:id" element={<SaleDetailPage />} />
+                    <Route path="/returns" element={<ReturnsPage />} />
+                    <Route path="/customers" element={<CustomersPage />} />
+                    <Route path="/cash-register" element={<CashRegisterPage />} />
+                    <Route path="/expenses" element={<ExpensesPage />} />
                     
                     {/* Inventory management routes */}
                     <Route path="/inventory" element={<InventoryPage />} />

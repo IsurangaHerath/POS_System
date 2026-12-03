@@ -11,6 +11,22 @@ import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 
 // Icons
+const navIcon = (d) => () => (
+    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
+    </svg>
+);
+
+const NavIcons = {
+    Customers: navIcon('M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z'),
+    Returns: navIcon('M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6'),
+    Cash: navIcon('M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z'),
+    Categories: navIcon('M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z'),
+    Suppliers: navIcon('M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0'),
+    PurchaseOrders: navIcon('M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4'),
+    Expenses: navIcon('M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z')
+};
+
 const Icons = {
     Dashboard: () => (
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -91,7 +107,7 @@ const Icons = {
 };
 
 const MainLayout = () => {
-    const { user, logout, isAdmin } = useAuth();
+    const { user, logout, isAdmin, hasPermission } = useAuth();
     const { isDark, toggleTheme } = useTheme();
     const { success } = useToast();
     const navigate = useNavigate();
@@ -99,20 +115,58 @@ const MainLayout = () => {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-    // Navigation items
-    const navItems = [
-        { path: '/dashboard', label: 'Dashboard', icon: Icons.Dashboard },
-        { path: '/products', label: 'Products', icon: Icons.Products },
-        { path: '/pos', label: 'POS', icon: Icons.POS },
-        { path: '/sales', label: 'Sales', icon: Icons.Sales },
-        { path: '/inventory', label: 'Inventory', icon: Icons.Inventory },
-        { path: '/reports', label: 'Reports', icon: Icons.Reports },
+    // Navigation, grouped by task. `permission` hides links the role can't use
+    // (the backend enforces the same permissions).
+    const navSections = [
+        {
+            title: null,
+            items: [
+                { path: '/dashboard', label: 'Dashboard', icon: Icons.Dashboard },
+                { path: '/pos', label: 'POS', icon: Icons.POS }
+            ]
+        },
+        {
+            title: 'Sales',
+            items: [
+                { path: '/sales', label: 'Sales', icon: Icons.Sales, permission: 'view_sales' },
+                { path: '/returns', label: 'Returns', icon: NavIcons.Returns, permission: 'view_returns', altPermission: 'create_returns' },
+                { path: '/customers', label: 'Customers', icon: NavIcons.Customers, permission: 'view_customers' },
+                { path: '/cash-register', label: 'Cash Register', icon: NavIcons.Cash, permission: 'view_cash_register', altPermission: 'open_cash_register' }
+            ]
+        },
+        {
+            title: 'Stock',
+            items: [
+                { path: '/products', label: 'Products', icon: Icons.Products },
+                { path: '/categories', label: 'Categories', icon: NavIcons.Categories, permission: 'view_categories' },
+                { path: '/inventory', label: 'Inventory', icon: Icons.Inventory, permission: 'view_inventory' },
+                { path: '/suppliers', label: 'Suppliers', icon: NavIcons.Suppliers, permission: 'view_suppliers' },
+                { path: '/purchase-orders', label: 'Purchase Orders', icon: NavIcons.PurchaseOrders, permission: 'view_purchase_orders' }
+            ]
+        },
+        {
+            title: 'Finance',
+            items: [
+                { path: '/expenses', label: 'Expenses', icon: NavIcons.Expenses, permission: 'view_expenses' },
+                { path: '/reports', label: 'Reports', icon: Icons.Reports, permission: 'view_reports' }
+            ]
+        },
+        {
+            title: 'Administration',
+            adminOnly: true,
+            items: [
+                { path: '/users', label: 'Users', icon: Icons.Users }
+            ]
+        }
     ];
 
-    // Admin only items
-    const adminItems = [
-        { path: '/users', label: 'Users', icon: Icons.Users },
-    ];
+    const canSee = (item) => !item.permission ||
+        hasPermission(item.permission) || (item.altPermission && hasPermission(item.altPermission));
+
+    const visibleSections = navSections
+        .filter((section) => !section.adminOnly || isAdmin)
+        .map((section) => ({ ...section, items: section.items.filter(canSee) }))
+        .filter((section) => section.items.length > 0);
 
     // Handle logout
     const handleLogout = async () => {
@@ -160,48 +214,33 @@ const MainLayout = () => {
                 </div>
 
                 {/* Navigation */}
-                <nav className="p-4 space-y-1">
-                    {navItems.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            className={({ isActive }) =>
-                                `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
-                                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                }`
-                            }
-                        >
-                            <item.icon />
-                            <span className="font-medium">{item.label}</span>
-                        </NavLink>
-                    ))}
-
-                    {/* Admin section */}
-                    {isAdmin && (
-                        <>
-                            <div className="pt-4 pb-2">
-                                <span className="px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">
-                                    Administration
-                                </span>
+                <nav className="absolute top-16 bottom-20 left-0 right-0 overflow-y-auto p-3" aria-label="Main">
+                    {visibleSections.map((section, idx) => (
+                        <div key={section.title || idx} className={idx > 0 ? 'mt-4' : ''}>
+                            {section.title && (
+                                <p className="px-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                                    {section.title}
+                                </p>
+                            )}
+                            <div className="space-y-0.5">
+                                {section.items.map((item) => (
+                                    <NavLink
+                                        key={item.path}
+                                        to={item.path}
+                                        className={({ isActive }) =>
+                                            `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${isActive
+                                                ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
+                                                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                                            }`
+                                        }
+                                    >
+                                        <item.icon />
+                                        <span className="font-medium">{item.label}</span>
+                                    </NavLink>
+                                ))}
                             </div>
-                            {adminItems.map((item) => (
-                                <NavLink
-                                    key={item.path}
-                                    to={item.path}
-                                    className={({ isActive }) =>
-                                        `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
-                                            ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                                            : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
-                                        }`
-                                    }
-                                >
-                                    <item.icon />
-                                    <span className="font-medium">{item.label}</span>
-                                </NavLink>
-                            ))}
-                        </>
-                    )}
+                        </div>
+                    ))}
                 </nav>
 
                 {/* Settings at bottom */}

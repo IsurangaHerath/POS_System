@@ -114,11 +114,17 @@ class Sale {
             endDate = null,
             status = null,
             payment_method = null,
-            user_id = null
+            user_id = null,
+            invoice = null
         } = options;
 
         const conditions = [];
         const params = [];
+
+        if (invoice) {
+            conditions.push('s.invoice_number LIKE ?');
+            params.push(`%${String(invoice).replace(/[%_\\]/g, '\\$&')}%`);
+        }
 
         if (startDate) {
             conditions.push('DATE(s.sale_date) >= ?');

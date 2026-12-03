@@ -314,8 +314,13 @@ export const AuthProvider = ({ children }) => {
     const hasPermission = useCallback((permission) => {
         if (!currentUser) return false;
 
-        // Admin has all permissions
-        if (currentUser.role === ROLES.ADMIN) return true;
+        // Permissions issued by the backend (login and /auth/me) are authoritative.
+        if (Array.isArray(currentUser.permissions)) {
+            return currentUser.permissions.includes(permission);
+        }
+
+        // Fallback for sessions created before the backend sent permissions.
+        if (currentUser.role === ROLES.ADMIN || currentUser.role === 'owner') return true;
 
         // Define role-specific permissions
         const rolePermissions = {
@@ -392,7 +397,7 @@ export const AuthProvider = ({ children }) => {
         hasPermission,
         updateProfile,
         changePassword,
-        isAdmin: currentUser?.role === ROLES.ADMIN,
+        isAdmin: currentUser?.role === ROLES.ADMIN || currentUser?.role === 'owner',
         isManager: currentUser?.role === ROLES.MANAGER,
         isCashier: currentUser?.role === ROLES.CASHIER
     };

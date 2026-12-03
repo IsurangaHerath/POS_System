@@ -26,7 +26,15 @@ const getExpenses = async (request, response, next) => {
             category_id
         });
 
-        return paginatedResponse(response, result.expenses, result.pagination);
+        // Same envelope as paginatedResponse, plus the total for the current filters.
+        return response.status(200).json({
+            success: true,
+            message: 'Success',
+            data: result.expenses,
+            pagination: result.pagination,
+            summary: { total_amount: result.totalAmount },
+            timestamp: new Date().toISOString()
+        });
     } catch (error) {
         next(error);
     }

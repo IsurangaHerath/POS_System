@@ -68,7 +68,7 @@ class Expense {
         const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
         const countResult = await db.getOne(
-            `SELECT COUNT(*) AS total FROM expenses e ${whereClause}`,
+            `SELECT COUNT(*) AS total, COALESCE(SUM(e.amount), 0) AS amount FROM expenses e ${whereClause}`,
             params
         );
 
@@ -87,6 +87,7 @@ class Expense {
 
         return {
             expenses,
+            totalAmount: Number(countResult.amount) || 0,
             pagination: {
                 page,
                 limit,

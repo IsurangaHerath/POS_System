@@ -5,6 +5,7 @@ const { successResponse, errorResponse, unauthorizedResponse, createdResponse } 
 const { AuthenticationError, ValidationError, NotFoundError, ConflictError, AuthorizationError } = require('../middleware/errorHandler');
 const database = require('../config/database');
 const logger = require('../utils/logger');
+const { getUserPermissions } = require('../middleware/rbac');
 
 const SALT_ROUNDS = 12;
 
@@ -76,7 +77,8 @@ const register = async (req, res, next) => {
                 username: user.username,
                 email: user.email,
                 full_name: user.full_name,
-                role: user.role
+                role: user.role,
+                permissions: getUserPermissions(user.role)
             },
             tokens: {
                 accessToken,
@@ -140,7 +142,8 @@ const login = async (req, res, next) => {
                 username: user.username,
                 email: user.email,
                 full_name: user.full_name,
-                role: user.role
+                role: user.role,
+                permissions: getUserPermissions(user.role)
             },
             tokens: {
                 accessToken,
@@ -246,7 +249,7 @@ const getCurrentUser = async (req, res, next) => {
             throw new NotFoundError('User not found');
         }
 
-        return successResponse(res, user);
+        return successResponse(res, { ...user, permissions: getUserPermissions(user.role) });
     } catch (error) {
         next(error);
     }

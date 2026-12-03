@@ -169,13 +169,21 @@ class Customer {
         return result.affectedRows > 0;
     }
 
-    static async getHistory(id, options = {}) {
+    static async getHistory(id, options = {}, tx = null) {
         const { page = 1, limit = 50 } = options;
 
         const sales = await db.getMany(
-            `SELECT 'sale' AS type, id, invoice_number AS reference_no, total_amount AS amount,
-                    sale_date AS date, status, payment_method
-             FROM sales WHERE customer_id = ? ORDER BY sale_date DESC LIMIT ?`,
+            // amount = the part of the sale charged to the customer's credit
+            // (unpaid balance or the credit leg of a split payment), not the full total.
+            `SELECT 'sale' AS type, s.id, s.invoice_number AS reference_no,
+                    GREATEST(
+                        COALESCE(s.amount_due, 0),
+                        COALESCE((SELECT SUM(p.amount) FROM payments p
+                                  WHERE p.sale_id = s.id AND p.method = 'credit'), 0)
+                    ) AS amount,
+                    s.total_amount AS sale_total,
+                    s.sale_date AS date, s.status, s.payment_method
+             FROM sales s WHERE s.customer_id = ? ORDER BY s.sale_date DESC LIMIT ?`,
             [id, limit],
             tx
         );
