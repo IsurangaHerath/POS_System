@@ -72,17 +72,14 @@ Once the application opens (usually at http://localhost:5173), you can register 
 
 [![Pipeline](https://github.com/IsurangaHerath/POS_System/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/IsurangaHerath/POS_System/actions/workflows/pipeline.yml)
 
-One GitHub Actions workflow, [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml), takes every change through these stages:
+A simple 4-step GitHub Actions pipeline ([`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml)):
 
-```
-SOURCE ─► BUILD ─► TEST ─► SECURITY ─► [CI passed] ─► DEPLOY ─► MONITOR
-```
+1. **Test (backend):** lint and integration tests against MySQL.
+2. **Build (frontend):** lint, unit tests and production build.
+3. **Deploy:** on a merge to `main`, the tested commit is deployed to Render.
+4. **Verify:** a smoke test checks that the new version is live and healthy.
 
-- **Pull requests:** lint, backend integration tests on MySQL, frontend tests, builds, `npm audit`, secret scan and CodeQL. Merging needs **CI passed**.
-- **Merge to `main`:** the same checks run again, then the exact commit is deployed to staging, smoke-tested, deployed to production and smoke-tested. Production rolls back automatically on failure, and a release tag is created when it succeeds.
-- **Every 15 minutes:** health checks of staging and production, reported in the run summary.
-
-Setup (Render API key, service IDs, staging, branch protection) is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Setup and rollback are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Project Structure Overview
 
