@@ -4,7 +4,7 @@
 #                      ├─► 3. Deploy ─► 4. Verify     (only on push to main)
 #   2. Build (frontend)┘
 #
-# Pull requests run steps 1–2. A merge to main runs all four: the exact tested
+# Pushes to develop and pull requests run steps 1–2. A merge to main runs all four: the exact tested
 # commit is deployed to Render (backend, then frontend) and then smoke-tested.
 #
 # Needs (Settings → Secrets and variables → Actions), each as a secret OR a variable:
@@ -16,7 +16,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
