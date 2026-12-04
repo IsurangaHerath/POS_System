@@ -30,7 +30,7 @@ Startup migrations run when the new backend starts. If one fails, `/api/health` 
    | Variable | `PRODUCTION_API_URL` | `https://pos-backend-f1wt.onrender.com/api` |
    | Variable | `PRODUCTION_WEB_URL` | `https://pos-frontend-6zgs.onrender.com` |
 
-   If any of these are missing, **Deploy** is skipped with a warning instead of failing.
+   Each value works as either a **Secret** or a **Variable**. Keep the API key a Secret. If any value is missing, **Deploy** is skipped, and a warning names the missing ones.
 3. **Branch protection** for `main`:
    - Require a pull request.
    - Require the **Test (backend)** and **Build (frontend)** checks to pass.

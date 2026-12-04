@@ -7,10 +7,9 @@
 # Pull requests run steps 1–2. A merge to main runs all four: the exact tested
 # commit is deployed to Render (backend, then frontend) and then smoke-tested.
 #
-# Needs (Settings → Secrets and variables → Actions):
-#   secret   RENDER_API_KEY
-#   vars     PRODUCTION_BACKEND_SERVICE_ID, PRODUCTION_FRONTEND_SERVICE_ID,
-#            PRODUCTION_API_URL, PRODUCTION_WEB_URL
+# Needs (Settings → Secrets and variables → Actions), each as a secret OR a variable:
+#   RENDER_API_KEY, PRODUCTION_BACKEND_SERVICE_ID, PRODUCTION_FRONTEND_SERVICE_ID,
+#   PRODUCTION_API_URL, PRODUCTION_WEB_URL
 name: Pipeline
 
 on:
@@ -93,10 +92,13 @@ jobs:
     environment:
       name: production
       url: ${{ vars.PRODUCTION_WEB_URL }}
+    # Each setting may be saved as a secret or a variable.
     env:
-      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
-      BACKEND_ID: ${{ vars.PRODUCTION_BACKEND_SERVICE_ID }}
-      FRONTEND_ID: ${{ vars.PRODUCTION_FRONTEND_SERVICE_ID }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY || vars.RENDER_API_KEY }}
+      BACKEND_ID: ${{ vars.PRODUCTION_BACKEND_SERVICE_ID || secrets.PRODUCTION_BACKEND_SERVICE_ID }}
+      FRONTEND_ID: ${{ vars.PRODUCTION_FRONTEND_SERVICE_ID || secrets.PRODUCTION_FRONTEND_SERVICE_ID }}
+      API_URL: ${{ vars.PRODUCTION_API_URL || secrets.PRODUCTION_API_URL }}
+      WEB_URL: ${{ vars.PRODUCTION_WEB_URL || secrets.PRODUCTION_WEB_URL }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,8 +106,12 @@ jobs:
       - name: Check configuration
         id: config
         run: |
-          if [ -z "$RENDER_API_KEY" ] || [ -z "$BACKEND_ID" ] || [ -z "$FRONTEND_ID" ]; then
-            echo "::warning::Deploy skipped: set RENDER_API_KEY and PRODUCTION_* variables (docs/DEPLOYMENT.md)."
+          missing=""
+          for name in RENDER_API_KEY BACKEND_ID FRONTEND_ID API_URL WEB_URL; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning title=Deploy skipped::Missing:$missing. Add them under Settings → Secrets and variables → Actions (docs/DEPLOYMENT.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -131,4 +137,7 @@ jobs:
         with:
           sparse-checkout: scripts/ci
       - name: Smoke test production
-        run: node scripts/ci/smoke-test.mjs --name production --api "${{ vars.PRODUCTION_API_URL }}" --web "${{ vars.PRODUCTION_WEB_URL }}" --expect-version "${{ github.sha }}"
+        env:
+          API_URL: ${{ vars.PRODUCTION_API_URL || secrets.PRODUCTION_API_URL }}
+          WEB_URL: ${{ vars.PRODUCTION_WEB_URL || secrets.PRODUCTION_WEB_URL }}
+        run: node scripts/ci/smoke-test.mjs --name production --api "$API_URL" --web "$WEB_URL" --expect-version "${{ github.sha }}"
